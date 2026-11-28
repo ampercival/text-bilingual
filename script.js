@@ -323,6 +323,8 @@ document.addEventListener('DOMContentLoaded', () => {
             'custom-language-en': 'english', 'custom-language-fr': 'french',
             'edit-custom-script': 'customEdit',
             'choose-pace-btn': 'paceTitle', 'pace-title': 'paceTitle', 'pace-help': 'paceHelp',
+            'quick-pace-label': 'quickPaceLabel', 'quick-pace-careful': 'quickPaceCareful',
+            'quick-pace-general': 'quickPaceGeneral', 'quick-pace-brisk': 'quickPaceBrisk',
             'pace-careful-context': 'paceCarefulContext', 'pace-general-context': 'paceGeneralContext',
             'pace-brisk-context': 'paceBriskContext',
             'pace-instructions': 'paceInstructions', 'pace-apply-btn': 'paceApply'
@@ -358,9 +360,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         byId('lang-toggle').textContent = language === 'en' ? 'FR' : 'EN';
         const paceChoices = { careful: copy.paceCareful, general: copy.paceGeneral, brisk: copy.paceBrisk };
-        for (const [name, label] of Object.entries(paceChoices)) {
-            const button = byId(`pace-${name}`);
-            byId(`pace-${name}-title`).textContent = `${label} · ${button.dataset.speed} ${copy.wpmUnit}`;
+        for (const [name, speed] of Object.entries(practicePaces)) {
+            const rate = `${speed} ${copy.wpmUnit}`;
+            byId(`pace-${name}-title`).textContent = `${paceChoices[name]} · ${rate}`;
+            byId(`quick-pace-${name}-rate`).textContent = rate;
         }
         practice.setTranslations(copy);
         sessions.setTranslations(copy, language === 'fr' ? 'fr-CA' : 'en-CA');

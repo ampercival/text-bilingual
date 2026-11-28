@@ -275,7 +275,19 @@
                     </div>
                     <input type="range" id="wpm-slider" min="60" max="220" value="135" step="1">
                     <div class="pace-controls">
+                        <span id="quick-pace-label">Suggested pace</span>
                         <button id="choose-pace-btn" class="text-btn">Find my pace</button>
+                    </div>
+                    <div class="quick-pace-options" role="group" aria-labelledby="quick-pace-label">
+                        <button type="button" class="quick-pace" data-pace="careful" aria-pressed="false">
+                            <strong id="quick-pace-careful-rate"></strong><span id="quick-pace-careful"></span>
+                        </button>
+                        <button type="button" class="quick-pace" data-pace="general" aria-pressed="false">
+                            <strong id="quick-pace-general-rate"></strong><span id="quick-pace-general"></span>
+                        </button>
+                        <button type="button" class="quick-pace" data-pace="brisk" aria-pressed="false">
+                            <strong id="quick-pace-brisk-rate"></strong><span id="quick-pace-brisk"></span>
+                        </button>
                     </div>
                 </div>
 
@@ -329,15 +341,15 @@
             <div class="dialog-body">
                 <p id="pace-help" class="input-guide"></p>
                 <div class="pace-presets" id="pace-presets">
-                    <button id="pace-careful" class="secondary-btn pace-preset" data-speed="120">
+                    <button id="pace-careful" class="secondary-btn pace-preset" data-pace="careful" aria-pressed="false">
                         <strong id="pace-careful-title"></strong>
                         <span id="pace-careful-context"></span>
                     </button>
-                    <button id="pace-general" class="secondary-btn pace-preset" data-speed="135">
+                    <button id="pace-general" class="secondary-btn pace-preset" data-pace="general" aria-pressed="false">
                         <strong id="pace-general-title"></strong>
                         <span id="pace-general-context"></span>
                     </button>
-                    <button id="pace-brisk" class="secondary-btn pace-preset" data-speed="150">
+                    <button id="pace-brisk" class="secondary-btn pace-preset" data-pace="brisk" aria-pressed="false">
                         <strong id="pace-brisk-title"></strong>
                         <span id="pace-brisk-context"></span>
                     </button>

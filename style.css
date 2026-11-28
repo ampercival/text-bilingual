@@ -1232,6 +1232,50 @@ body:has(dialog[open]) {
     color: var(--text-muted);
 }
 
+.pace-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    margin: 0.25rem 0 0.4rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.quick-pace-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.35rem;
+}
+
+.quick-pace {
+    display: grid;
+    justify-items: center;
+    gap: 0.15rem;
+    min-height: 2.75rem;
+    padding: 0.25rem 0.15rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--card-bg);
+    color: var(--text-main);
+    font: inherit;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    cursor: pointer;
+}
+
+.quick-pace span {
+    color: var(--text-muted);
+}
+
+.quick-pace:hover,
+.quick-pace[aria-pressed="true"],
+.pace-preset[aria-pressed="true"] {
+    border-color: var(--primary-color);
+    background: var(--primary-light);
+}
+
 .modal-header {
     padding: 1rem 2rem;
     border-bottom: 1px solid var(--border-color);

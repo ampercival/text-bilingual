@@ -10,6 +10,7 @@ const frenchSyllableExceptions = new Map([
 ]);
 const englishClues = new Set('the and with this that these those from they their your have would could should will which what when where there our we are is was you'.split(' '));
 const frenchClues = new Set('les des une dans pour avec aux est sont nous vous ils elles pas très cette ces notre votre leur leurs qui que quoi dont donc plus bonjour merci'.split(' '));
+const practicePaces = { careful: 120, general: 135, brisk: 150 };
 
 function syllableEstimate(word, lang) {
     // Estimate spoken vowel groups after accounting for common silent endings.
@@ -123,6 +124,7 @@ class PracticeController {
         this.paceResult = byId('pace-result');
         this.paceMeasure = byId('pace-measure-btn');
         this.paceApply = byId('pace-apply-btn');
+        this.paceButtons = document.querySelectorAll('button[data-pace]');
         this.fontSize = 240;
         this.timeline = playbackTimeline('');
         this.timer = null;
@@ -140,6 +142,7 @@ class PracticeController {
         byId('practice-next-btn').addEventListener('click', () => this.skip(1));
         this.wpm.addEventListener('input', () => {
             if (this.playing && this.countdown.hidden) this.scheduleWord();
+            this.updatePaceSelection();
             this.renderTimers();
         });
         this.dialog.addEventListener('cancel', () => this.pause(false));
@@ -150,10 +153,10 @@ class PracticeController {
         this.dialog.addEventListener('keydown', event => this.handleKey(event));
         byId('choose-pace-btn').addEventListener('click', () => this.openPaceDialog());
         byId('close-pace-btn').addEventListener('click', () => this.paceDialog.close());
-        byId('pace-presets').addEventListener('click', event => {
-            const speed = event.target.closest('button')?.dataset.speed;
-            if (speed) this.applyPace(Number(speed));
-        });
+        for (const button of this.paceButtons) {
+            button.addEventListener('click', () => this.applyPace(practicePaces[button.dataset.pace]));
+        }
+        this.updatePaceSelection();
         this.paceMeasure.addEventListener('click', () => this.measurePace());
         this.paceApply.addEventListener('click', () => this.applyPace(this.measuredSpeed));
     }
@@ -223,7 +226,14 @@ class PracticeController {
         this.wpm.value = speed;
         this.wpm.dispatchEvent(new Event('input'));
         this.wpm.dispatchEvent(new Event('change'));
-        this.paceDialog.close();
+        if (this.paceDialog.open) this.paceDialog.close();
+    }
+
+    updatePaceSelection() {
+        const speed = Number(this.wpm.value);
+        for (const button of this.paceButtons) {
+            button.setAttribute('aria-pressed', String(practicePaces[button.dataset.pace] === speed));
+        }
     }
 
     handleKey(event) {
