@@ -42,6 +42,7 @@
                     <div class="editor-actions">
                         <button id="save-session-btn" class="secondary-btn">Save Session</button>
                         <button id="load-session-btn" class="secondary-btn">Load Session</button>
+                        <button id="restore-draft-btn" class="secondary-btn" hidden>Restore draft</button>
                     </div>
                 </div>
 
@@ -260,7 +261,9 @@
             </div>
 
             <div class="modal-controls">
-                <div class="wpm-control">
+                <button id="compact-practice-settings" type="button" class="secondary-btn"
+                    aria-expanded="false" aria-controls="practice-settings">Playback settings</button>
+                <div id="practice-settings" class="wpm-control">
                     <div class="wpm-header">
                         <label for="wpm-slider"><span id="practice-speed-label">Speed:</span> <span id="wpm-display">135
                                 WPM</span></label>

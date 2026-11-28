@@ -106,6 +106,7 @@ class PracticeController {
         this.next = byId('practice-next-text');
         this.playButton = byId('practice-play-btn');
         this.pauseButton = byId('practice-pause-btn');
+        this.compactSettings = byId('compact-practice-settings');
         this.wpm = byId('wpm-slider');
         if (Number(savedSpeed) >= Number(this.wpm.min) && Number(savedSpeed) <= Number(this.wpm.max)) {
             this.wpm.value = savedSpeed;
@@ -134,6 +135,10 @@ class PracticeController {
 
         this.playButton.addEventListener('click', () => this.start());
         this.pauseButton.addEventListener('click', () => this.pause());
+        this.compactSettings.addEventListener('click', () => {
+            const open = this.compactSettings.getAttribute('aria-expanded') === 'true';
+            this.compactSettings.setAttribute('aria-expanded', String(!open));
+        });
         byId('practice-reset-btn').addEventListener('click', () => this.reset());
         byId('close-practice-btn').addEventListener('click', () => this.dialog.close());
         byId('font-increase-btn').addEventListener('click', () => this.changeFontSize(20));
@@ -170,6 +175,7 @@ class PracticeController {
         this.timeline = playbackTimeline(text, options);
         if (!this.timeline.sentences.length) return;
         this.editScript.hidden = Boolean(options.generated);
+        this.compactSettings.setAttribute('aria-expanded', 'false');
         this.pauseOnSlide.disabled = !this.timeline.sentences.some(sentence => sentence.text.startsWith('#'));
         this.reset();
         this.dialog.showModal();

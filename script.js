@@ -14,6 +14,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const optimalResult = byId('optimal-result');
     const validation = byId('validation-message');
     const status = byId('status-message');
+    const restoreDraftButton = byId('restore-draft-btn');
+    const recoveryKey = 'text_bilingual_recovery_draft';
     const customDialog = byId('custom-script-modal');
     const customText = byId('custom-script-text');
     const customError = byId('custom-script-error');
@@ -46,7 +48,11 @@ document.addEventListener('DOMContentLoaded', () => {
     let statusTimer = null;
     const t = () => translations[language];
 
-    const sessions = new SessionManager({ readForm, restoreForm, announce });
+    let cleanDraft = draftSignature(readForm());
+    let recoveryDraft = readRecoveryDraft();
+    restoreDraftButton.hidden = !recoveryDraft;
+
+    const sessions = new SessionManager({ readForm, loadForm, markFormSaved, announce });
 
     function readPreference(key) {
         try {
@@ -74,6 +80,51 @@ document.addEventListener('DOMContentLoaded', () => {
             blockTime: Number(interval.value),
             isOutputVisible: Boolean(generated)
         };
+    }
+
+    function draftSignature({ isOutputVisible, ...draft }) {
+        return JSON.stringify(draft);
+    }
+
+    function markFormSaved() {
+        cleanDraft = draftSignature(readForm());
+    }
+
+    function readRecoveryDraft() {
+        try {
+            const draft = JSON.parse(readPreference(recoveryKey));
+            return draft && typeof draft.englishText === 'string' && typeof draft.frenchText === 'string'
+                ? draft : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function unsavedDraft() {
+        const form = readForm();
+        return (form.englishText || form.frenchText) && draftSignature(form) !== cleanDraft ? form : null;
+    }
+
+    function setRecoveryDraft(draft) {
+        recoveryDraft = draft;
+        writePreference(recoveryKey, JSON.stringify(draft));
+        restoreDraftButton.hidden = !draft;
+    }
+
+    function protectDraft() {
+        const draft = unsavedDraft();
+        if (!draft) return true;
+        if (recoveryDraft && draftSignature(draft) !== draftSignature(recoveryDraft) &&
+            !window.confirm(t().replaceRecoveryDraft)) return false;
+        setRecoveryDraft(draft);
+        return true;
+    }
+
+    function loadForm(data) {
+        if (!protectDraft()) return false;
+        restoreForm(data);
+        markFormSaved();
+        return true;
     }
 
     function restoreForm(data) {
@@ -194,6 +245,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!enSlides.length && !frSlides.length) return showError('validationNoSlides');
             if (!enSlides.length) return showError('validationNoEnSlides');
             if (!frSlides.length) return showError('validationNoFrSlides');
+            const enHasPreamble = !en.trimStart().startsWith('#');
+            const frHasPreamble = !fr.trimStart().startsWith('#');
+            if (enHasPreamble || frHasPreamble) {
+                return showError('validationSlidePreamble', enHasPreamble, frHasPreamble);
+            }
             if (enSlides.length !== frSlides.length) {
                 return showError('validationSlides', enSlides.length, frSlides.length);
             }
@@ -207,6 +263,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const enCount = merger.parseParagraphs(en).length;
             const frCount = merger.parseParagraphs(fr).length;
             if (enCount !== frCount) return showError('validationParagraphs', enCount, frCount);
+            if (enCount < 2) return showError('validationSpeechNeedsTwo');
             if (form.durationMode === 'optimal') {
                 optimal = merger.calculateOptimal(en, fr, startLang);
                 blockTime = optimal.bestTime;
@@ -241,10 +298,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 return (await response.text()).trim();
             }));
             if (exampleRequest !== request) return;
+            if (!protectDraft()) return;
             enInput.value = en;
             frInput.value = fr;
             radioInputs.mode.find(input => input.value === mode).checked = true;
             formChanged();
+            markFormSaved();
             announce(mode === 'speech' ? t().exampleLoadedSpeech : t().exampleLoadedPresentation);
         } catch {
             if (exampleRequest === request) showError('exampleLoadError');
@@ -253,13 +312,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function formatInput(text) {
-        return text.replace(/\r\n?/g, '\n')
-            .replace(/^([ \t]*)(Slide|Diapositive|Diapo)([ \t]+\d+)/gim, '$1# $2$3')
-            .replace(/(^[ \t]*#[^\n]+)\n(?!\n|$)/gm, '$1\n\n')
-            .replace(/([^\n\s].*?)\n(?=[^\n\s])/g, '$1\n\n')
-            .replace(/\n{3,}/g, '\n\n')
-            .trimEnd();
+    function formatInput(text, mode) {
+        const normalized = text.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trimEnd();
+        if (mode !== 'presentation') return normalized;
+        return normalized.replace(/^([ \t]*)(Slide|Diapositive|Diapo)([ \t]+\d+)/gim, '$1# $2$3')
+            .replace(/(^[ \t]*#[^\n]+)\n(?!\n|$)/gm, '$1\n\n');
     }
 
     function setTheme() {
@@ -312,9 +369,11 @@ document.addEventListener('DOMContentLoaded', () => {
             'footer-rights': 'footerRights', 'practice-title': 'practiceTitle', 'practice-speed-label': 'practiceSpeed',
             'btn-play-label': 'practicePlay', 'btn-pause-label': 'practicePause', 'btn-reset-label': 'practiceReset',
             'practice-prev-btn': 'practicePrevious', 'practice-next-btn': 'practiceNext',
+            'compact-practice-settings': 'practiceSettings',
             'stat-current-label': 'practiceCurrent', 'stat-remaining-label': 'practiceRemaining',
             'stat-total-label': 'practiceTotal', 'label-countdown': 'countdownLabel', 'label-pause-slide': 'pauseSlideLabel',
             'save-session-btn': 'sessionSave', 'load-session-btn': 'sessionLoad',
+            'restore-draft-btn': 'restoreDraft',
             'save-session-title': 'sessionSave', 'load-session-title': 'sessionLoad',
             'session-name-label': 'sessionName', 'cancel-save-btn': 'sessionCancel', 'confirm-save-btn': 'sessionSave',
             'open-custom-script': 'customOpen', 'custom-script-title': 'customTitle', 'custom-script-label': 'customLabel',
@@ -387,14 +446,27 @@ document.addEventListener('DOMContentLoaded', () => {
     for (const input of Object.values(radioInputs).flat()) input.addEventListener('change', formChanged);
     byId('generate-btn').addEventListener('click', () => generate());
     byId('reset-btn').addEventListener('click', () => {
-        restoreForm(defaults);
+        if (loadForm(defaults)) enInput.focus();
+    });
+    restoreDraftButton.addEventListener('click', () => {
+        if (!recoveryDraft) return;
+        const draft = recoveryDraft;
+        setRecoveryDraft(unsavedDraft());
+        restoreForm(draft);
         enInput.focus();
+        announce(t().draftRestored);
+    });
+    window.addEventListener('storage', event => {
+        if (event.key !== recoveryKey && event.key !== null) return;
+        recoveryDraft = readRecoveryDraft();
+        restoreDraftButton.hidden = !recoveryDraft;
     });
     byId('load-speech-example').addEventListener('click', () => loadExample('speech'));
     byId('load-presentation-example').addEventListener('click', () => loadExample('presentation'));
     byId('format-text-btn').addEventListener('click', () => {
-        enInput.value = formatInput(enInput.value);
-        frInput.value = formatInput(frInput.value);
+        const { mode } = readForm();
+        enInput.value = formatInput(enInput.value, mode);
+        frInput.value = formatInput(frInput.value, mode);
         formChanged();
         announce(t().textFormatted);
     });

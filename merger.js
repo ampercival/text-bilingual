@@ -182,18 +182,27 @@ class BilingualMerger {
             choices.push({ paragraph, lang, alternate: pair[otherLang], otherLang });
         }
 
-        if (choices.length > 1) {
-            const last = choices.at(-1);
-            const { paragraph, lang, alternate, otherLang } = last;
-            if (alternate && Math.abs(gapWith(otherLang, alternate.words + paragraph.words)) <
-                Math.abs(gapWith(lang, 0))) {
-                totals[lang].words -= paragraph.words;
-                totals[lang].seconds -= paragraph.seconds;
-                totals[otherLang].words += alternate.words;
-                totals[otherLang].seconds += alternate.seconds;
-                last.paragraph = alternate;
-                last.lang = otherLang;
+        const gapAfterSwap = choice =>
+            Math.abs(gapWith(choice.otherLang, choice.alternate.words + choice.paragraph.words));
+        let swap = null;
+        if (choices.length > 1 && (!totals.en.words || !totals.fr.words)) {
+            // Keep the requested opening and choose the least unbalanced way to include both languages.
+            for (const choice of choices.slice(1)) {
+                if (choice.alternate && (!swap || gapAfterSwap(choice) < gapAfterSwap(swap))) swap = choice;
             }
+        } else if (choices.length > 1) {
+            const last = choices.at(-1);
+            if (last.alternate && totals[last.lang].words > last.paragraph.words &&
+                gapAfterSwap(last) < Math.abs(gapWith(last.lang, 0))) swap = last;
+        }
+        if (swap) {
+            const { paragraph, lang, alternate, otherLang } = swap;
+            totals[lang].words -= paragraph.words;
+            totals[lang].seconds -= paragraph.seconds;
+            totals[otherLang].words += alternate.words;
+            totals[otherLang].seconds += alternate.seconds;
+            swap.paragraph = alternate;
+            swap.lang = otherLang;
         }
 
         const practiceSegments = choices.map(({ paragraph, lang }) => ({ text: paragraph.text, lang }));

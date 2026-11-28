@@ -1327,6 +1327,10 @@ body:has(dialog[open]) {
     max-width: 400px;
 }
 
+#compact-practice-settings {
+    display: none;
+}
+
 .wpm-header {
     display: flex;
     justify-content: space-between;
@@ -1583,6 +1587,74 @@ body:has(dialog[open]) {
         justify-content: space-around;
         border-top: 1px solid var(--border-color);
         padding-top: 0.5rem;
+    }
+}
+
+@media (max-height: 540px) {
+    #practice-modal .modal-header {
+        padding: 0.35rem 0.65rem;
+    }
+
+    #practice-modal .modal-controls {
+        flex-shrink: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.35rem 0.6rem;
+        padding: 0.35rem 0.65rem;
+    }
+
+    #compact-practice-settings {
+        display: inline-flex;
+        grid-column: 1;
+        grid-row: 2;
+        justify-self: start;
+    }
+
+    #practice-modal .wpm-control {
+        display: none;
+        grid-column: 1 / -1;
+        grid-row: 3;
+        max-width: none;
+        max-height: min(24vh, 6rem);
+        overflow-y: auto;
+        padding: 0.25rem 0.3rem;
+    }
+
+    #compact-practice-settings[aria-expanded="true"] + .wpm-control {
+        display: block;
+    }
+
+    #practice-modal .playback-controls {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        width: auto;
+        gap: 0.3rem;
+    }
+
+    #practice-modal :is(.practice-action-btn, #compact-practice-settings, #edit-custom-script) {
+        flex: 0 1 auto;
+        margin: 0;
+        padding: 0.25rem 0.5rem;
+        font-size: 0.8rem;
+    }
+
+    #practice-modal .timer-stats {
+        grid-column: 2;
+        grid-row: 2;
+        width: auto;
+        padding: 0;
+        border: 0;
+        gap: 0.65rem;
+    }
+
+    #practice-modal .teleprompter-window {
+        min-height: 4rem;
+        padding: 0.45rem 0.65rem;
+        gap: 0.4rem;
+    }
+
+    #practice-modal .practice-sentence:is(.prev, .next) {
+        font-size: 0.85rem;
     }
 }
 

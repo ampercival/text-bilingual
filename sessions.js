@@ -1,10 +1,11 @@
 class SessionManager {
     static storageKey = 'text_bilingual_sessions';
 
-    constructor({ readForm, restoreForm, announce }) {
+    constructor({ readForm, loadForm, markFormSaved, announce }) {
         const byId = id => document.getElementById(id);
         this.readForm = readForm;
-        this.restoreForm = restoreForm;
+        this.loadForm = loadForm;
+        this.markFormSaved = markFormSaved;
         this.announce = announce;
         this.saveDialog = byId('save-modal');
         this.loadDialog = byId('load-modal');
@@ -70,6 +71,7 @@ class SessionManager {
             return;
         }
         this.saveDialog.close();
+        this.markFormSaved();
         this.announce(this.t.sessionSaved(name));
     }
 
@@ -110,8 +112,8 @@ class SessionManager {
             }
             load.append(details);
             load.addEventListener('click', () => {
+                if (!this.loadForm(session)) return;
                 this.loadDialog.close();
-                this.restoreForm(session);
                 this.announce(this.t.sessionLoaded(name));
             });
             const remove = document.createElement('button');

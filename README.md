@@ -34,6 +34,8 @@ A browser app for combining English and French speaking notes and rehearsing a s
 2. Choose the starting language and the settings for that mode, then select **Generate Bilingual Text**.
 3. Copy or download the result, or select **Live Mode** to rehearse. Use **Save Session** to save both versions and the form settings on the current browser.
 
+When an example, reset, or saved session replaces unsaved edits, use **Restore draft** to recover them. The app keeps one recovery draft in the current browser.
+
 To rehearse a script you already wrote, use **Open Teleprompter** at the top of the page, paste the script, and select **Open Live Mode**. Use **Edit script** to return to your draft.
 
 ### Speaking pace
@@ -46,7 +48,7 @@ The selected WPM controls the average across the script. Live Mode uses estimate
 
 ### Input Formatting Guide
 
--   **Speech Mode**: Separate paragraphs with a blank line and keep the same number and order in both languages.
+-   **Speech Mode**: Use at least two matching paragraphs per language. Separate paragraphs with a blank line and keep the same number and order in both languages.
 -   **Presentation Mode**:
     ```text
     # Slide 1 Title

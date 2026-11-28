@@ -42,6 +42,35 @@ test('speech fixtures keep one paragraph per pair and honor both starting langua
     }
 });
 
+test('uneven paragraph pairs still produce both languages in speech mode', () => {
+    const short = ['Good morning.', 'Thank you.', 'Welcome.'];
+    const long = [
+        'Bonjour à toutes et à tous et merci d’avoir accepté notre invitation ce matin.',
+        'Je vous remercie sincèrement de votre présence et de votre attention tout au long de cette présentation.',
+        'Nous sommes ravis de vous accueillir à cette rencontre et espérons que vous apprécierez le programme.'
+    ];
+    for (const count of [2, 3]) {
+        const brief = short.slice(0, count).join('\n\n');
+        const extended = long.slice(0, count).join('\n\n');
+        for (const startLang of ['en', 'fr']) {
+            const [en, fr] = startLang === 'en' ? [brief, extended] : [extended, brief];
+            const optimal = merger.calculateOptimal(en, fr, startLang).bestTime;
+            for (const blockTime of [45, optimal]) {
+                const result = merger.merge(en, fr, { startLang, blockTime });
+                assert.ok(result.enWords > 0 && result.frWords > 0);
+                assert.equal(result.practiceSegments.length, count);
+                assert.equal(result.practiceSegments[0].lang, startLang);
+                assert.equal(result.practiceSegments[0].text, short[0]);
+                for (const lang of ['en', 'fr']) {
+                    const duration = result.practiceSegments.filter(segment => segment.lang === lang)
+                        .reduce((sum, segment) => sum + merger.estimateDuration(segment.text), 0);
+                    assert.ok(Math.abs(result[`${lang}Dur`] - duration) < 1e-10);
+                }
+            }
+        }
+    }
+});
+
 test('all presentation variants retain the fixture slides and requested opening language', () => {
     const english = readExample('EN', 'Presentation');
     const french = readExample('FR', 'Presentation');
