@@ -1,0 +1,87 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const root = path.join(__dirname, '..');
+const context = vm.createContext({});
+for (const file of ['merger.js', 'practice.js']) {
+    vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
+}
+const merger = vm.runInContext('new BilingualMerger()', context);
+const { playbackTimeline, readingWeight, readingWords } = context;
+const readExample = (language, mode) =>
+    fs.readFileSync(path.join(root, 'examples', `${language}-${mode}.txt`), 'utf8');
+
+test('speech balancing replaces the last paragraph and updates its duration', () => {
+    const result = merger.merge('First.\n\nLast.', 'Premier.\n\nLe dernier.', { startLang: 'en', blockTime: 45 });
+    assert.equal(result.text, 'First.\n\n***\n\nLe dernier.');
+    assert.equal(result.enWords, 1);
+    assert.equal(result.frWords, 2);
+    assert.equal(result.enDur, merger.estimateDuration('First.'));
+    assert.equal(result.frDur, merger.estimateDuration('Le dernier.'));
+});
+
+test('speech fixtures keep one paragraph per pair and honor both starting languages', () => {
+    const english = readExample('EN', 'Speech');
+    const french = readExample('FR', 'Speech');
+    for (const startLang of ['en', 'fr']) {
+        const { bestTime } = merger.calculateOptimal(english, french, startLang);
+        for (const blockTime of [20, bestTime, 120]) {
+            const result = merger.merge(english, french, { startLang, blockTime });
+            const output = result.text.split('\n\n***\n\n');
+            const left = merger.parseParagraphs(english);
+            const right = merger.parseParagraphs(french);
+            assert.equal(output.length, left.length);
+            assert.equal(output[0], startLang === 'en' ? left[0] : right[0]);
+            assert.ok(output.every((paragraph, index) => paragraph === left[index] || paragraph === right[index]));
+        }
+    }
+});
+
+test('all presentation variants retain the fixture slides and requested opening language', () => {
+    const english = readExample('EN', 'Presentation');
+    const french = readExample('FR', 'Presentation');
+    for (const startLang of ['en', 'fr']) {
+        for (const [slideMode, mixedPattern] of [['single', 'alternating'], ['mixed', 'alternating'], ['mixed', 'repeating']]) {
+            const result = merger.mergePresentation(english, french, { startLang, slideMode, mixedPattern });
+            const slides = merger.parseSlides(result.text);
+            const opening = merger.parseSlides(startLang === 'en' ? english : french)[0];
+            assert.equal(slides.length, 5);
+            assert.equal(slides[0].title, opening.title);
+            assert.ok(slides[0].body.startsWith(opening.paragraphs[0]));
+            assert.ok(result.enWords > 0 && result.frWords > 0);
+        }
+    }
+});
+
+test('title-only slides survive both presentation layouts', () => {
+    for (const slideMode of ['mixed', 'single']) {
+        const result = merger.mergePresentation('# Opening', '# Ouverture', { startLang: 'fr', slideMode });
+        assert.equal(result.text, '# Ouverture');
+        assert.ok(result.frDur > 0);
+    }
+});
+
+test('Live Mode budgets more time for long words and punctuation at the same average pace', () => {
+    const timeline = playbackTimeline('I said: “Extraordinary results.”\n# Slide two\nTry again.');
+    assert.ok(readingWeight('extraordinary') > readingWeight('I'));
+    assert.ok(readingWeight('yes,') > readingWeight('yes'));
+    assert.equal(timeline.sentences[1].text, '# Slide two');
+    assert.ok(Math.abs(timeline.totalUnits * timeline.unitsToWords - 8) < 1e-10);
+    assert.equal(readingWords('J’ai rela\u0302che\u0301 mon porte-parole').length, 4);
+    const quoted = playbackTimeline('« Bonjour ! » Puis, on commence.').sentences;
+    assert.equal(quoted[0].text, '« Bonjour ! »');
+    assert.equal(quoted[1].text, 'Puis, on commence.');
+});
+
+test('literal script punctuation is preserved and generated separators are skipped', () => {
+    const script = 'Step A | Step B.\r\n***\r\n<b>Literal</b>';
+    const direct = playbackTimeline(script).sentences;
+    const generated = playbackTimeline(script, true).sentences;
+    assert.equal(direct[0].text, 'Step A | Step B.');
+    assert.equal(direct[1].text, '***');
+    assert.equal(direct[2].text, '<b>Literal</b>');
+    assert.equal(generated.length, 2);
+});

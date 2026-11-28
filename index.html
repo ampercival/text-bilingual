@@ -5,10 +5,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bilingual Text Generator</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
+    <script defer src="translations.js"></script>
+    <script defer src="merger.js"></script>
+    <script defer src="practice.js"></script>
+    <script defer src="sessions.js"></script>
+    <script defer src="script.js"></script>
 </head>
 
 <body>
@@ -19,9 +21,10 @@
                     <h1 id="app-title"></h1>
                     <p class="subtitle" id="app-subtitle"></p>
                 </div>
-                <div class="header-actions" style="display: flex; gap: 0.5rem;">
+                <div class="header-actions">
+                    <button id="open-custom-script" class="secondary-btn">Open Teleprompter</button>
                     <button id="theme-toggle" class="secondary-btn lang-toggle" aria-label="Toggle theme">
-                        <span id="theme-icon">🌙</span>
+                        <span id="theme-icon" aria-hidden="true">☾</span>
                     </button>
                     <button id="lang-toggle" class="secondary-btn lang-toggle"
                         aria-label="Toggle interface language">FR</button>
@@ -30,18 +33,58 @@
         </header>
 
         <main>
-            <details class="format-help" style="margin-bottom: 2rem;">
-                <summary id="desc-title"></summary>
-                <div class="help-content" id="desc-content"></div>
-            </details>
-
-            <!-- Step 1: Input -->
-            <section class="step-section">
+            <section class="step-section editor-section" aria-labelledby="step-input-title">
                 <div class="step-header">
-                    <span class="step-badge">1</span>
-                    <h2 id="step-input-title"></h2>
+                    <div>
+                        <h2 id="step-input-title"></h2>
+                        <p id="input-guide" class="input-guide"></p>
+                    </div>
+                    <div class="editor-actions">
+                        <button id="save-session-btn" class="secondary-btn">Save Session</button>
+                        <button id="load-session-btn" class="secondary-btn">Load Session</button>
+                    </div>
                 </div>
 
+                <div class="examples-actions">
+                    <span id="label-mode-text" class="visually-hidden"></span>
+                    <div class="toggle-switch" role="group" aria-labelledby="label-mode-text">
+                        <input type="radio" id="mode-speech" name="mode" value="speech" checked>
+                        <label for="mode-speech" id="label-mode-speech"></label>
+                        <input type="radio" id="mode-presentation" name="mode" value="presentation">
+                        <label for="mode-presentation" id="label-mode-presentation"></label>
+                    </div>
+                    <button id="load-speech-example" class="text-btn"></button>
+                    <button id="load-presentation-example" class="text-btn"></button>
+                </div>
+
+                <div class="input-section">
+                    <div class="input-group">
+                        <label for="english-text" id="label-english"></label>
+                        <div class="textarea-wrapper">
+                            <textarea id="english-text" lang="en"></textarea>
+                            <button type="button" class="expand-btn" aria-controls="english-text">⤢</button>
+                        </div>
+                        <div class="word-count" id="en-count">0 words</div>
+                    </div>
+                    <div class="input-group">
+                        <label for="french-text" id="label-french"></label>
+                        <div class="textarea-wrapper">
+                            <textarea id="french-text" lang="fr"></textarea>
+                            <button type="button" class="expand-btn" aria-controls="french-text">⤢</button>
+                        </div>
+                        <div class="word-count" id="fr-count">0 words</div>
+                    </div>
+                </div>
+
+                <div class="editor-tools">
+                    <div class="format-action">
+                        <button id="format-text-btn" class="secondary-btn">
+                            <span id="format-text-label"></span>
+                            <span class="info-icon" id="format-tooltip">i</span>
+                        </button>
+                    </div>
+                    <button id="reset-btn" class="text-btn text-btn-danger"></button>
+                </div>
                 <details class="format-help">
                     <summary id="format-title"></summary>
                     <div class="help-content">
@@ -52,66 +95,19 @@
                         </ul>
                     </div>
                 </details>
-
-                <div class="input-section">
-                    <div class="input-group">
-                        <label for="english-text" id="label-english"></label>
-                        <div class="textarea-wrapper">
-                            <textarea id="english-text"></textarea>
-                            <button type="button" class="expand-btn"></button>
-                        </div>
-                        <div class="word-count" id="en-count">0 words</div>
-                    </div>
-                    <div class="input-group">
-                        <label for="french-text" id="label-french"></label>
-                        <div class="textarea-wrapper">
-                            <textarea id="french-text"></textarea>
-                            <button type="button" class="expand-btn"></button>
-                        </div>
-                        <div class="word-count" id="fr-count">0 words</div>
-                    </div>
-                </div>
-
-                <div class="examples-actions">
-                    <div class="format-action">
-                        <button id="format-text-btn" class="secondary-btn">
-                            <span id="format-text-label"></span>
-                            <span class="info-icon" id="format-tooltip">i</span>
-                        </button>
-                    </div>
-                    <button id="load-speech-example" class="text-btn"></button>
-                    <button id="load-presentation-example" class="text-btn"></button>
-                    <button id="save-session-btn" class="text-btn">Save</button>
-                    <button id="load-session-btn" class="text-btn">Load</button>
-                    <button id="reset-btn" class="text-btn text-btn-danger"></button>
-                </div>
             </section>
 
-            <!-- Step 2: Settings & Generate -->
-            <section class="step-section">
+            <section class="step-section settings-section" aria-labelledby="step-settings-title">
                 <div class="step-header">
-                    <span class="step-badge">2</span>
                     <h2 id="step-settings-title"></h2>
                 </div>
 
                 <div class="controls-section">
                     <div class="control-card">
-                        <!-- Mode Selection -->
-                        <div class="control-row">
-                            <label><span id="label-mode-text"></span> <span class="info-icon" tabindex="0"
-                                    id="mode-tooltip">i</span></label>
-                            <div class="toggle-switch">
-                                <input type="radio" id="mode-speech" name="mode" value="speech" checked>
-                                <label for="mode-speech" id="label-mode-speech"></label>
-                                <input type="radio" id="mode-presentation" name="mode" value="presentation">
-                                <label for="mode-presentation" id="label-mode-presentation"></label>
-                            </div>
-                        </div>
-
                         <!-- Starting Language -->
                         <div class="control-row">
                             <label id="label-starting-lang"></label>
-                            <div class="toggle-switch">
+                            <div class="toggle-switch" role="group" aria-labelledby="label-starting-lang">
                                 <input type="radio" id="start-en" name="start-lang" value="en" checked>
                                 <label for="start-en" id="label-start-en"></label>
                                 <input type="radio" id="start-fr" name="start-lang" value="fr">
@@ -123,7 +119,7 @@
                         <div class="control-row" id="presentation-settings" style="display: none;">
                             <label><span id="label-slide-mode"></span> <span class="info-icon" tabindex="0"
                                     id="slide-tooltip">i</span></label>
-                            <div class="toggle-switch">
+                            <div class="toggle-switch" role="group" aria-labelledby="label-slide-mode">
                                 <input type="radio" id="slide-single" name="slide-mode" value="single" checked>
                                 <label for="slide-single" id="label-slide-single"></label>
                                 <input type="radio" id="slide-mixed" name="slide-mode" value="mixed">
@@ -135,7 +131,7 @@
                         <div class="control-row" id="mixed-pattern-settings" style="display: none;">
                             <label><span id="label-mixed-pattern"></span> <span class="info-icon" tabindex="0"
                                     id="pattern-tooltip">i</span></label>
-                            <div class="toggle-switch">
+                            <div class="toggle-switch" role="group" aria-labelledby="label-mixed-pattern">
                                 <input type="radio" id="pattern-alternating" name="mixed-pattern" value="alternating"
                                     checked>
                                 <label for="pattern-alternating" id="label-pattern-alternating"></label>
@@ -150,7 +146,7 @@
                                 <label id="label-block-time"></label>
                                 <span class="info-icon" tabindex="0" id="duration-tooltip">i</span>
                             </div>
-                            <div class="toggle-switch sm">
+                            <div class="toggle-switch sm" role="group" aria-labelledby="label-block-time">
                                 <input type="radio" id="duration-optimal" name="duration-mode" value="optimal" checked>
                                 <label for="duration-optimal" id="label-duration-optimal"></label>
                                 <span class="info-icon" tabindex="0" id="optimal-bands-tooltip">i</span>
@@ -178,29 +174,26 @@
                         </div>
                     </div>
 
-                    <div class="action-area">
-                        <button id="generate-btn" class="primary-btn"></button>
+                    <div class="generate-area">
+                        <div id="validation-message" class="validation-message" aria-live="polite"></div>
+                        <div class="action-area">
+                            <button id="generate-btn" class="primary-btn" aria-keyshortcuts="Control+Enter Meta+Enter"></button>
+                        </div>
                     </div>
-                    <div id="validation-message" class="validation-message" aria-live="polite"></div>
                 </div>
             </section>
 
-            <div id="mode-summary" class="mode-summary" aria-live="polite" style="display: none;"></div>
-
-            <section class="step-section" id="output-section" style="display: none;">
-                <div class="step-header">
-                    <span class="step-badge">3</span>
-                    <h2 id="step-output-main-title"></h2>
-                </div>
+            <section class="step-section" id="output-section" aria-labelledby="step-output-main-title" style="display: none;">
                 <div class="output-card">
                     <div class="output-header">
-                        <h2 id="output-title"></h2>
+                        <h2 id="step-output-main-title" tabindex="-1"></h2>
                         <div class="output-actions">
                             <button id="copy-btn" class="secondary-btn"></button>
                             <button id="download-btn" class="secondary-btn"></button>
                             <button id="practice-btn" class="primary-btn">Live Mode</button>
                         </div>
                     </div>
+                    <p id="mode-summary" class="mode-summary" hidden></p>
                     <div id="result-stats" class="result-stats"></div>
                     <div id="output-preview" class="markdown-preview"></div>
                 </div>
@@ -208,29 +201,50 @@
         </main>
 
         <footer class="page-footer">
+            <details class="format-help">
+                <summary id="desc-title"></summary>
+                <div class="help-content" id="desc-content"></div>
+            </details>
             <p>
                 <span id="footer-license-text">Content on this site is licensed under</span>
-                <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener" target="_blank">CC
+                <a id="license-link" href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener" target="_blank">CC
                     BY-NC 4.0</a><span id="footer-source-text">;
                     please credit the source for any non-commercial use. The source code
                     is available on</span>
-                <a href="https://github.com/ampercival/text-bilingual" rel="noopener" target="_blank">GitHub</a>.
+                <a id="source-link" href="https://github.com/ampercival/text-bilingual" rel="noopener" target="_blank">GitHub</a>.
             </p>
             <p>
                 © <span id="year"></span> <span id="footer-rights">Aaron Percival. All rights reserved.</span>
+                · <a id="support-link" href="https://ko-fi.com/ampercival" rel="noopener noreferrer" target="_blank">Support on Ko-fi</a>
             </p>
-            <script>
-                document.getElementById("year").textContent = new Date().getFullYear();
-            </script>
         </footer>
     </div>
 
+    <dialog id="custom-script-modal" class="modal-overlay" aria-labelledby="custom-script-title">
+        <form id="custom-script-form" class="modal-container script-dialog">
+            <div class="modal-header">
+                <h2 id="custom-script-title">Your teleprompter script</h2>
+                <button type="button" id="close-custom-script" class="close-btn" aria-label="Close">&times;</button>
+            </div>
+            <div class="dialog-body">
+                <label id="custom-script-label" for="custom-script-text">Paste or write a script</label>
+                <textarea id="custom-script-text" aria-describedby="custom-script-help custom-script-error" autofocus></textarea>
+                <p id="custom-script-help" class="input-guide"></p>
+                <p id="custom-script-error" class="validation-message" aria-live="polite"></p>
+                <div class="dialog-actions">
+                    <button type="submit" id="start-custom-script" class="primary-btn">Open Live Mode</button>
+                </div>
+            </div>
+        </form>
+    </dialog>
+
     <!-- Practice Mode Modal -->
-    <div id="practice-modal" class="modal-overlay" style="display: none;" aria-hidden="true">
+    <dialog id="practice-modal" class="modal-overlay" aria-labelledby="practice-title">
         <div class="modal-container">
             <div class="modal-header">
                 <h2 id="practice-title">Live Mode</h2>
                 <div class="font-controls">
+                    <button id="edit-custom-script" class="secondary-btn" hidden>Edit script</button>
                     <button id="font-decrease-btn" class="icon-btn" aria-label="Decrease font size">A-</button>
                     <button id="font-increase-btn" class="icon-btn" aria-label="Increase font size">A+</button>
                 </div>
@@ -251,17 +265,14 @@
                             <label for="pause-slide-checkbox" id="label-pause-slide">Pause on Slide</label>
                         </div>
                     </div>
-                    <input type="range" id="wpm-slider" min="60" max="220" value="150" step="5">
-                    <div class="wpm-markers">
-                        <span id="stat-marker-left" class="marker-label left">Slow (100)</span>
-                        <span id="stat-marker-right" class="marker-label right">Fast (180+)</span>
+                    <input type="range" id="wpm-slider" min="60" max="220" value="150" step="1">
+                    <div class="pace-controls">
+                        <button id="choose-pace-btn" class="text-btn">Find my pace</button>
                     </div>
-                    <p id="wpm-description" class="wpm-description">
-                        Normal pace (130-160 WPM): Common for public speaking. Balances information and engagement.
-                    </p>
                 </div>
 
                 <div class="playback-controls">
+                    <button id="practice-prev-btn" class="secondary-btn practice-action-btn">Previous sentence</button>
                     <button id="practice-play-btn" class="primary-btn practice-action-btn">
                         <span class="icon">▶</span> <span id="btn-play-label">Play</span>
                     </button>
@@ -271,6 +282,7 @@
                     <button id="practice-reset-btn" class="secondary-btn practice-action-btn">
                         <span class="icon">↺</span> <span id="btn-reset-label">Reset</span>
                     </button>
+                    <button id="practice-next-btn" class="secondary-btn practice-action-btn">Next sentence</button>
                 </div>
 
                 <div class="timer-stats">
@@ -289,68 +301,78 @@
                 </div>
             </div>
 
-            <div class="teleprompter-window">
-                <div id="countdown-overlay" class="countdown-overlay" style="display: none;">
+            <div id="teleprompter-window" class="teleprompter-window" tabindex="-1">
+                <div id="countdown-overlay" class="countdown-overlay" hidden>
                     <span id="countdown-number">3</span>
                 </div>
                 <div id="practice-prev-text" class="practice-sentence prev">&nbsp;</div>
                 <div id="practice-current-text" class="practice-sentence active"></div>
                 <div id="practice-next-text" class="practice-sentence next">&nbsp;</div>
-                <!-- Fallback/Additional container if needed, though strictly we use the 3 above now -->
-                <div id="practice-content" class="practice-content" style="display: none;"></div>
             </div>
         </div>
-    </div>
+    </dialog>
+
+    <dialog id="pace-modal" class="modal-overlay" aria-labelledby="pace-title">
+        <div class="modal-container script-dialog">
+            <div class="modal-header">
+                <h2 id="pace-title">Find my pace</h2>
+                <button type="button" id="close-pace-btn" class="close-btn" aria-label="Close">&times;</button>
+            </div>
+            <div class="dialog-body">
+                <p id="pace-help" class="input-guide"></p>
+                <div class="pace-presets" id="pace-presets">
+                    <button class="secondary-btn" data-speed="110">110 WPM</button>
+                    <button class="secondary-btn" data-speed="140">140 WPM</button>
+                    <button class="secondary-btn" data-speed="170">170 WPM</button>
+                </div>
+                <p id="pace-instructions"></p>
+                <blockquote id="pace-sample" tabindex="0"></blockquote>
+                <p id="pace-result" role="status"></p>
+                <div class="dialog-actions">
+                    <button id="pace-measure-btn" class="secondary-btn">Start timing</button>
+                    <button id="pace-apply-btn" class="primary-btn" hidden>Use this speed</button>
+                </div>
+            </div>
+        </div>
+    </dialog>
 
     <!-- Save Session Modal -->
-    <div id="save-modal" class="modal-overlay" style="display: none;" aria-hidden="true">
-        <div class="modal-container" style="max-width: 400px;">
+    <dialog id="save-modal" class="modal-overlay" aria-labelledby="save-session-title">
+        <form id="save-session-form" class="modal-container session-dialog">
             <div class="modal-header">
-                <h2>Save Session</h2>
-                <button id="close-save-btn" class="close-btn" aria-label="Close save dialog">&times;</button>
+                <h2 id="save-session-title">Save Session</h2>
+                <button type="button" id="close-save-btn" class="close-btn" aria-label="Close save dialog">&times;</button>
             </div>
             <div class="modal-controls" style="display: block;">
                 <div class="input-group">
-                    <label for="session-name-input">Session Name</label>
+                    <label id="session-name-label" for="session-name-input">Session Name</label>
                     <input type="text" id="session-name-input" class="text-input" placeholder="e.g. Project Alpha"
-                        style="width: 100%; padding: 0.75rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--card-bg); color: var(--text-main);">
+                        autofocus aria-describedby="save-session-error">
+                    <p id="save-session-error" class="validation-message" aria-live="polite"></p>
                 </div>
                 <div class="action-area"
                     style="margin-top: 1.5rem; text-align: right; display: flex; justify-content: flex-end; gap: 1rem;">
-                    <button id="cancel-save-btn" class="secondary-btn">Cancel</button>
-                    <button id="confirm-save-btn" class="primary-btn"
-                        style="padding: 0.75rem 1.5rem; font-size: 1rem;">Save</button>
+                    <button type="button" id="cancel-save-btn" class="secondary-btn">Cancel</button>
+                    <button type="submit" id="confirm-save-btn" class="primary-btn">Save</button>
                 </div>
             </div>
-        </div>
-    </div>
+        </form>
+    </dialog>
 
     <!-- Load Session Modal -->
-    <div id="load-modal" class="modal-overlay" style="display: none;" aria-hidden="true">
-        <div class="modal-container">
+    <dialog id="load-modal" class="modal-overlay" aria-labelledby="load-session-title">
+        <div class="modal-container session-dialog">
             <div class="modal-header">
-                <h2>Load Session</h2>
+                <h2 id="load-session-title">Load Session</h2>
                 <button id="close-load-btn" class="close-btn" aria-label="Close load dialog">&times;</button>
             </div>
             <div class="modal-controls" style="display: block;">
-                <div id="session-list" class="session-list">
-                    <!-- Session items will be injected here -->
-                    <p class="empty-state">No saved sessions found.</p>
-                </div>
+                <div id="session-list" class="session-list" aria-live="polite"></div>
             </div>
         </div>
-    </div>
+    </dialog>
 
-    <script src='https://storage.ko-fi.com/cdn/scripts/overlay-widget.js'></script>
-    <script>
-        kofiWidgetOverlay.draw('ampercival', {
-            'type': 'floating-chat',
-            'floating-chat.donateButton.text': 'Tip Me',
-            'floating-chat.donateButton.background-color': '#6366f1',
-            'floating-chat.donateButton.text-color': '#ffffff'
-        });
-    </script>
-    <script src="script.js"></script>
+    <div id="status-message" class="toast-notification" role="status"></div>
 </body>
 
 </html>

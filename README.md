@@ -4,20 +4,20 @@
 ![Status](https://img.shields.io/badge/status-active-success.svg)
 ![Theme](https://img.shields.io/badge/theme-light%20%2F%20dark-blueviolet)
 
-A powerful, client-side web application designed to merge English and French texts into perfectly aligned bilingual scripts. Ideal for speeches, presentations, and bilingual events where balanced timing and language alternation are crucial.
+A browser app for combining English and French speaking notes and rehearsing a script in a teleprompter. Script text and saved sessions stay in the browser.
 
 ## Key Features
 
 - **Speech Mode**: Automatically balances content based on time blocks.
   - **Smart Calculation**: "Optimal" mode calculates the best switch interval to keep languages balanced.
-  - **Manual Control**: Fine-tune the duration of each language block (e.g., switch every 45 seconds).
+  - **Manual Control**: Set a target time for language blocks. The app switches at paragraph boundaries.
 - **Presentation Mode**: Aligns slides for bilingual decks.
-  - **Single Language**: Alternates language per slide (Slide 1: EN, Slide 2: FR, etc.).
-  - **Mixed Mode**: Splits each slide 50/50 (half EN, half FR).
+  - **Single Language**: Uses one language per slide and balances the complete script.
+  - **Mixed Mode**: Splits each slide into English and French sections.
   - **Pattern Control**: Choose between Alternating (A-B, B-A) or Repeating (A-B, A-B) patterns.
 - **Interactive Features**:
   - **Save & Load**: Local storage support to save your work. Create multiple named sessions and reload them anytime.
-  - **Live Teleprompter**: A built-in practice mode with rolling text, adjustable speed, and focus highlighting.
+  - **Live Teleprompter**: Rehearse a bilingual result or paste your own script. Follow the highlighted words, move between sentences, and adjust your reading speed.
 - **Robust Tools**:
   - **Formatting Helper**: Auto-formats raw text to add slide headers or clean up spacing.
   - **Live Statistics**: Real-time word counts and duration estimates based on WPM.
@@ -30,21 +30,21 @@ A powerful, client-side web application designed to merge English and French tex
 
 ## Usage
 
-1.  **Open the App**: Simply open `index.html` in any modern web browser.
-2.  **Enter Text**: Paste your English content on the left and French content on the right.
-    - *Tip*: Use the "Load Example" buttons to see how it works instantly.
-3.  **Choose Mode**:
-    - **Speech**: Best for spoken scripts. Adjust the "Block Time" to control how often languages switch.
-    - **Presentation**: Use `#` at the start of lines to denote new slides (e.g., `# Slide 1`).
-4.  **Save Your Session**: Click **Save** to store your current inputs and settings. You can load them back later via the **Load** button.
-5.  **Generate**: Click **Generate Bilingual Text**.
-6.  **Export or Practice**:
-    - Review the preview and click **Copy** or **Download**.
-    - Click **Practice Mode** to launch the teleprompter view.
+1. Open the [GitHub Pages app](https://ampercival.github.io/text-bilingual/). Choose **Speech** or **Presentation**, then paste both versions or load an example.
+2. Choose the starting language and the settings for that mode, then select **Generate Bilingual Text**.
+3. Copy or download the result, or select **Live Mode** to rehearse. Use **Save Session** to save both versions and the form settings on the current browser.
+
+To rehearse a script you already wrote, use **Open Teleprompter** at the top of the page, paste the script, and select **Open Live Mode**. Use **Edit script** to return to your draft.
+
+### Speaking pace
+
+Use **Find my pace** in Live Mode to select a starting speed or time yourself reading a short excerpt from your script. The browser measures elapsed time between the two button presses and recommends a speed in words per minute. It does not use a microphone.
+
+Playback spaces each word by a bounded estimate based on its written length and adds pauses at punctuation. This is an approximation of delivery. Syllable rate varies between languages, and written length can guide timing only roughly. The full-script average follows the selected WPM. [BIGVU’s teleprompter and reading-speed tool](https://bigvu.tv/tools/online-teleprompter) · [Coupé et al., Science Advances](https://pmc.ncbi.nlm.nih.gov/articles/PMC6984970/)
 
 ### Input Formatting Guide
 
--   **Speech Mode**: Just ensure your paragraphs correspond roughly in both languages. The merger aligns them paragraph-by-paragraph.
+-   **Speech Mode**: Separate paragraphs with a blank line and keep the same number and order in both languages.
 -   **Presentation Mode**:
     ```text
     # Slide 1 Title
@@ -59,17 +59,17 @@ A powerful, client-side web application designed to merge English and French tex
 
 -   `index.html`: The main application structure.
 -   `style.css`: All styling, including the expansive Dark Mode theme variables and responsive layout.
--   `script.js`: Core logic for text merging, validation, UI state management, and translation.
+-   `script.js`: Form workflow, validation, output, and UI wiring.
+-   `merger.js`: Speech and presentation parsing, merging, and estimates.
+-   `practice.js`: Live Mode, playback timing, and the pace exercise.
+-   `sessions.js` and `translations.js`: Browser session storage and English/French interface copy.
 -   `examples/`: Sample text files for testing.
 
 ## Development
 
 This project is built with **Vanilla HTML, CSS, and JavaScript**. No build tools, bundlers, or frameworks are required.
 
-To make changes:
-1.  Edit the files directly.
-2.  Refresh your browser.
-3.  (Optional) Use `TODO.md` to track planned improvements.
+Run `python -m http.server 8000 --bind 127.0.0.1` from the project root and open `http://127.0.0.1:8000/`. Serving over HTTP lets the example buttons fetch their text files. Run the core regression tests with `node --test tests/core.test.cjs`.
 
 ## License
 
