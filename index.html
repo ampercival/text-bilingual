@@ -254,7 +254,7 @@
             <div class="modal-controls">
                 <div class="wpm-control">
                     <div class="wpm-header">
-                        <label for="wpm-slider"><span id="practice-speed-label">Speed:</span> <span id="wpm-display">150
+                        <label for="wpm-slider"><span id="practice-speed-label">Speed:</span> <span id="wpm-display">135
                                 WPM</span></label>
                         <div class="countdown-toggle">
                             <input type="checkbox" id="countdown-checkbox" checked>
@@ -265,7 +265,7 @@
                             <label for="pause-slide-checkbox" id="label-pause-slide">Pause on Slide</label>
                         </div>
                     </div>
-                    <input type="range" id="wpm-slider" min="60" max="220" value="150" step="1">
+                    <input type="range" id="wpm-slider" min="60" max="220" value="135" step="1">
                     <div class="pace-controls">
                         <button id="choose-pace-btn" class="text-btn">Find my pace</button>
                     </div>
@@ -321,9 +321,18 @@
             <div class="dialog-body">
                 <p id="pace-help" class="input-guide"></p>
                 <div class="pace-presets" id="pace-presets">
-                    <button class="secondary-btn" data-speed="110">110 WPM</button>
-                    <button class="secondary-btn" data-speed="140">140 WPM</button>
-                    <button class="secondary-btn" data-speed="170">170 WPM</button>
+                    <button id="pace-careful" class="secondary-btn pace-preset" data-speed="120">
+                        <strong id="pace-careful-title"></strong>
+                        <span id="pace-careful-context"></span>
+                    </button>
+                    <button id="pace-general" class="secondary-btn pace-preset" data-speed="135">
+                        <strong id="pace-general-title"></strong>
+                        <span id="pace-general-context"></span>
+                    </button>
+                    <button id="pace-brisk" class="secondary-btn pace-preset" data-speed="150">
+                        <strong id="pace-brisk-title"></strong>
+                        <span id="pace-brisk-context"></span>
+                    </button>
                 </div>
                 <p id="pace-instructions"></p>
                 <blockquote id="pace-sample" tabindex="0"></blockquote>

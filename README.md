@@ -38,6 +38,8 @@ To rehearse a script you already wrote, use **Open Teleprompter** at the top of 
 
 ### Speaking pace
 
+For public speaking, try 120 WPM for technical material or listeners new to the topic or language, 135 WPM for a general talk, or 150 WPM for familiar material and lively delivery. These are rehearsal starting points. Vary your pace and leave pauses around key points. [Toastmasters International](https://www.toastmasters.org/magazine/magazine-issues/2021/sept/quit-talking-quickly) · [University of Kansas public-speaking textbook](https://opentext.ku.edu/publicspeakingperformance/chapter/speaking-occasion/) · [University of Minnesota vocal delivery guide](https://open.lib.umn.edu/commpractice/chapter/vocal-delivery/)
+
 Use **Find my pace** in Live Mode to select a starting speed or time yourself reading a short excerpt from your script. The browser measures elapsed time between the two button presses and recommends a speed in words per minute. It does not use a microphone.
 
 Playback spaces each word by a bounded estimate based on its written length and adds pauses at punctuation. This is an approximation of delivery. Syllable rate varies between languages, and written length can guide timing only roughly. The full-script average follows the selected WPM. [BIGVU’s teleprompter and reading-speed tool](https://bigvu.tv/tools/online-teleprompter) · [Coupé et al., Science Advances](https://pmc.ncbi.nlm.nih.gov/articles/PMC6984970/)

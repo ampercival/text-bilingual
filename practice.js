@@ -160,7 +160,8 @@ class PracticeController {
         }
         const speed = Math.round(this.sampleWords * 60 / seconds);
         this.measuredSpeed = Math.min(Number(this.wpm.max), Math.max(Number(this.wpm.min), speed));
-        this.paceResult.textContent = this.t.paceResult(speed, this.measuredSpeed);
+        const result = this.t.paceResult(speed, this.measuredSpeed);
+        this.paceResult.textContent = speed > 160 ? `${result} ${this.t.paceFastAdvice}` : result;
         this.paceApply.hidden = false;
     }
 

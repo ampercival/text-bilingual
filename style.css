@@ -1200,6 +1200,21 @@ body:has(dialog[open]) {
     font-weight: 600;
 }
 
+.pace-presets {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.pace-preset {
+    display: grid;
+    gap: 0.2rem;
+    text-align: start;
+}
+
+.pace-preset span {
+    color: var(--text-muted);
+}
+
 .modal-header {
     padding: 1rem 2rem;
     border-bottom: 1px solid var(--border-color);
