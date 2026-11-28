@@ -5,12 +5,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bilingual Text Generator</title>
-    <link rel="stylesheet" href="style.css">
-    <script defer src="translations.js"></script>
-    <script defer src="merger.js"></script>
-    <script defer src="practice.js"></script>
+    <link rel="stylesheet" href="style.css?v=2">
+    <script defer src="translations.js?v=2"></script>
+    <script defer src="merger.js?v=2"></script>
+    <script defer src="practice.js?v=2"></script>
+    <script defer src="alignment.js?v=2"></script>
     <script defer src="sessions.js"></script>
-    <script defer src="script.js"></script>
+    <script defer src="script.js?v=2"></script>
 </head>
 
 <body>
@@ -23,6 +24,9 @@
                 </div>
                 <div class="header-actions">
                     <button id="open-custom-script" class="secondary-btn">Open Teleprompter</button>
+                    <button id="import-project-btn" class="secondary-btn">Open project</button>
+                    <button id="export-project-btn" class="secondary-btn">Save project file</button>
+                    <input type="file" id="project-file" accept=".json,application/json" hidden>
                     <button id="theme-toggle" class="secondary-btn lang-toggle" aria-label="Toggle theme">
                         <span id="theme-icon" aria-hidden="true">☾</span>
                     </button>
@@ -84,7 +88,12 @@
                             <span class="info-icon" id="format-tooltip">i</span>
                         </button>
                     </div>
+                    <button id="review-alignment-btn" class="secondary-btn">Review alignment</button>
                     <button id="reset-btn" class="text-btn text-btn-danger"></button>
+                </div>
+                <div class="autosave-controls">
+                    <label><input id="autosave-drafts" type="checkbox"> <span id="autosave-label">Keep drafts on this device</span></label>
+                    <span id="autosave-status" role="status"></span>
                 </div>
                 <details class="format-help">
                     <summary id="format-title"></summary>
@@ -105,6 +114,10 @@
 
                 <div class="controls-section">
                     <div class="control-card">
+                        <div class="control-row">
+                            <label id="plan-speed-label" for="plan-speed">Speaking pace</label>
+                            <input id="plan-speed" type="number" value="135" min="60" max="220" step="1">
+                        </div>
                         <!-- Starting Language -->
                         <div class="control-row">
                             <label id="label-starting-lang"></label>
@@ -195,7 +208,15 @@
                         </div>
                     </div>
                     <p id="mode-summary" class="mode-summary" hidden></p>
+                    <div id="alignment-notice" class="alignment-notice" hidden>
+                        <span id="alignment-notice-text"></span>
+                        <button id="output-review-btn" class="secondary-btn">Review alignment</button>
+                    </div>
                     <div id="result-stats" class="result-stats"></div>
+                    <details id="block-plan" class="format-help">
+                        <summary id="block-plan-title">Planned language blocks</summary>
+                        <ol id="block-plan-list"></ol>
+                    </details>
                     <div id="output-preview" class="markdown-preview"></div>
                 </div>
             </section>
@@ -220,6 +241,20 @@
             </p>
         </footer>
     </div>
+
+    <dialog id="alignment-modal" class="modal-overlay" aria-labelledby="alignment-title">
+        <div class="modal-container alignment-dialog">
+            <div class="modal-header">
+                <h2 id="alignment-title">Review alignment</h2>
+                <button id="alignment-close" type="button" class="close-btn" aria-label="Close">&times;</button>
+            </div>
+            <p id="alignment-help" class="input-guide"></p>
+            <div id="alignment-content"></div>
+            <div class="dialog-actions">
+                <button id="alignment-apply" class="primary-btn">Apply review</button>
+            </div>
+        </div>
+    </dialog>
 
     <dialog id="custom-script-modal" class="modal-overlay" aria-labelledby="custom-script-title">
         <form id="custom-script-form" class="modal-container script-dialog">
@@ -292,6 +327,18 @@
                             <strong id="quick-pace-brisk-rate"></strong><span id="quick-pace-brisk"></span>
                         </button>
                     </div>
+                    <div class="practice-options">
+                        <label for="pacing-mode" id="pacing-mode-label">Highlight</label>
+                        <select id="pacing-mode">
+                            <option id="pacing-words" value="words">Words</option>
+                            <option id="pacing-syllables" value="syllables" selected>Syllable-weighted</option>
+                            <option id="pacing-phrases" value="phrases">Phrases</option>
+                            <option id="pacing-manual" value="manual">Manual rehearsal</option>
+                        </select>
+                        <button id="rehearsal-plan-btn" class="text-btn">Rehearsal plan</button>
+                        <button id="voice-follow-btn" class="text-btn" aria-pressed="false">Voice follow</button>
+                    </div>
+                    <p id="voice-status" role="status" hidden></p>
                 </div>
 
                 <div class="playback-controls">
@@ -321,6 +368,7 @@
                         <span id="stat-total-label" class="stat-label">Total</span>
                         <span id="timer-total" class="stat-value">00:00</span>
                     </div>
+                    <p id="rehearsal-target-indicator" class="stat-label" hidden></p>
                 </div>
             </div>
 
@@ -357,6 +405,12 @@
                         <span id="pace-brisk-context"></span>
                     </button>
                 </div>
+                <label for="pace-sample-language" id="pace-sample-language-label">Sample language</label>
+                <select id="pace-sample-language">
+                    <option id="pace-sample-auto" value="auto">Use script opening</option>
+                    <option id="pace-sample-en" value="en">English</option>
+                    <option id="pace-sample-fr" value="fr">French</option>
+                </select>
                 <p id="pace-instructions"></p>
                 <blockquote id="pace-sample" tabindex="0"></blockquote>
                 <p id="pace-result" role="status"></p>
@@ -364,6 +418,27 @@
                     <button id="pace-measure-btn" class="secondary-btn">Start timing</button>
                     <button id="pace-apply-btn" class="primary-btn" hidden>Use this speed</button>
                 </div>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog id="rehearsal-modal" class="modal-overlay" aria-labelledby="rehearsal-title">
+        <div class="modal-container script-dialog">
+            <div class="modal-header">
+                <h2 id="rehearsal-title">Rehearsal plan</h2>
+                <button id="rehearsal-close" type="button" class="close-btn" aria-label="Close">&times;</button>
+            </div>
+            <div class="dialog-body">
+                <p id="rehearsal-help" class="input-guide"></p>
+                <label> <span id="rehearsal-budget-label">Target minutes</span>
+                    <input id="rehearsal-budget" type="number" min="0" max="240" step="0.25">
+                </label>
+                <p id="rehearsal-summary" role="status"></p>
+                <ol id="rehearsal-sections"></ol>
+                <details class="format-help" id="rehearsal-history" hidden>
+                    <summary id="rehearsal-history-title">Compare rehearsal runs</summary>
+                    <ol id="rehearsal-history-list"></ol>
+                </details>
             </div>
         </div>
     </dialog>

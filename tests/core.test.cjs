@@ -6,11 +6,11 @@ const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 const context = vm.createContext({});
-for (const file of ['merger.js', 'practice.js']) {
+for (const file of ['merger.js', 'practice.js', 'alignment.js']) {
     vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
 }
 const merger = vm.runInContext('new BilingualMerger()', context);
-const { playbackTimeline, readingWeight, readingWords, syllableEstimate } = context;
+const { playbackTimeline, readingWeight, readingWords, syllableEstimate, spokenMetrics, timelineSummary } = context;
 const readExample = (language, mode) =>
     fs.readFileSync(path.join(root, 'examples', `${language}-${mode}.txt`), 'utf8');
 
@@ -22,7 +22,7 @@ test('speech balancing replaces the last paragraph and updates its duration', ()
     assert.equal(result.enDur, merger.estimateDuration('First.'));
     assert.equal(result.frDur, merger.estimateDuration('Le dernier.'));
     assert.equal(JSON.stringify(result.practiceSegments),
-        JSON.stringify([{ text: 'First.', lang: 'en' }, { text: 'Le dernier.', lang: 'fr' }]));
+        JSON.stringify([{ text: 'First.', lang: 'en', pair: 0 }, { text: 'Le dernier.', lang: 'fr', pair: 1 }]));
 });
 
 test('speech fixtures keep one paragraph per pair and honor both starting languages', () => {
@@ -143,4 +143,41 @@ test('literal script punctuation is preserved and generated separators are skipp
     assert.equal(direct[1].text, '***');
     assert.equal(direct[2].text, '<b>Literal</b>');
     assert.equal(generated.length, 2);
+});
+
+test('preview and playback count the same spoken words and explicit pauses', () => {
+    const text = 'Elle a dit « nous sommes prêts à commencer ». [pause 2,5 s] On y va.';
+    const metrics = spokenMetrics(text, 120);
+    assert.equal(metrics.words, 11);
+    assert.equal(metrics.seconds, 8);
+    for (const pacing of ['words', 'syllables', 'phrases', 'manual']) {
+        const timeline = playbackTimeline(text, { lang: 'fr', pacing });
+        const summary = timelineSummary(timeline, 120);
+        assert.ok(Math.abs(summary.totalMs - 8000) < 1e-8);
+        assert.equal(summary.totals.fr.words, 11);
+        assert.equal(timeline.sentences.find(sentence => sentence.cue).pauseMs, 2500);
+    }
+});
+
+test('address titles, initials and French abbreviations stay with the spoken sentence', () => {
+    const text = 'Dr. A. Chen will start. Voir p. ex. cette phrase.';
+    const timeline = playbackTimeline(text);
+    assert.deepEqual(Array.from(timeline.sentences, sentence => sentence.text),
+        ['Dr. A. Chen will start.', 'Voir p. ex. cette phrase.']);
+});
+
+test('alignment review points out a number in a different paragraph and honors both-language locks', () => {
+    const form = { mode: 'speech', englishText: 'Budget 20.\n\nTraining starts Monday.',
+        frenchText: 'La formation commence lundi.\n\nBudget 20.' };
+    const groups = context.alignmentGroups(form, merger);
+    assert.equal(context.alignmentHint(groups[0], 0).index, 2);
+    groups[0].fr.parts.reverse();
+    form.frenchText = context.alignmentSource(groups, 'fr', 'speech');
+    form.alignmentChoices = { 'p:0:0': 'both' };
+    const base = merger.merge(form.englishText, form.frenchText);
+    const result = context.applyAlignmentChoices(base, form, merger);
+    assert.deepEqual(Array.from(result.practiceSegments, segment => segment.lang), ['en', 'fr', 'fr']);
+    assert.match(result.text, /La formation commence lundi\./);
+    assert.equal(context.voiceMatch(['Bonjour', 'tout', 'le', 'monde.'], 'euh bonjour tout le monde'), 4);
+    assert.equal(context.voiceMatch(['Budget', '20'], 'une phrase différente'), 0);
 });

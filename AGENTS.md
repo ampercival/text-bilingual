@@ -5,6 +5,7 @@
 - This is a static browser app that combines supplied English and French text into one speech or set of presentation notes. It uses plain HTML, CSS, and JavaScript with no build step or package dependencies. Keep user text and saved sessions in the browser.
 - `index.html` is the entry point. Keep its IDs, radio group names, and values in sync with the DOM lookups and event handlers in `script.js`.
 - `script.js` wires the interface. `merger.js` contains speech and presentation logic, `practice.js` handles teleprompter playback and pace calibration, `sessions.js` handles named saves, and `translations.js` contains English and French interface copy. Keep the deferred script order in `index.html`.
+- `alignment.js` owns the pair review and delivery choices. Large mixed decks use `merge-worker.js`. Preview and Live Mode use the timing functions in `practice.js`.
 - `style.css` is the active stylesheet. Use its theme variables and existing responsive styles. `style.css_snippet` is an unlinked reference snippet.
 - `examples/` contains paired English and French fixtures for both modes. Use `README.md` for the user workflow and check the implementation before treating a `TODO.md` entry as current.
 

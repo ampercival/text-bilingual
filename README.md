@@ -31,10 +31,13 @@ A browser app for combining English and French speaking notes and rehearsing a s
 ## Usage
 
 1. Open the [GitHub Pages app](https://ampercival.github.io/text-bilingual/). Choose **Speech** or **Presentation**, then paste both versions or load an example.
-2. Choose the starting language and the settings for that mode, then select **Generate Bilingual Text**.
-3. Copy or download the result, or select **Live Mode** to rehearse. Use **Save Session** to save both versions and the form settings on the current browser.
+2. Choose the starting language, speaking pace, and the settings for that mode. Select **Generate Bilingual Text** to preview the script.
+3. Select **Review alignment** and check the English and French pairs. Move or join passages where needed, and choose which language to speak for individual passages or slides. Select **Both languages** for key messages you want both audiences to hear.
+4. Apply the review, then copy or download the result or select **Live Mode**. Expand **Planned language blocks** to see where the script switches and how long each block is expected to take.
 
 When an example, reset, or saved session replaces unsaved edits, use **Restore draft** to recover them. The app keeps one recovery draft in the current browser.
+
+Use **Save Session** for named, browser-local work. Turn on **Keep drafts on this device** to restore the bilingual and standalone editors after a reload. **Save project file** exports both editors, alignment choices, and rehearsal settings as JSON, and **Open project** restores them on another device. Turning off autosave removes the automatic copy. Named sessions and the recovery draft have their own controls.
 
 To rehearse a script you already wrote, use **Open Teleprompter** at the top of the page, paste the script, and select **Open Live Mode**. Use **Edit script** to return to your draft.
 
@@ -44,7 +47,11 @@ For public speaking, try 120 WPM for technical material or listeners new to the 
 
 Choose a suggested speed beside the Live Mode slider, or use **Find my pace** to time yourself reading a short excerpt from your script. The browser measures elapsed time between the two button presses and recommends a speed in words per minute. It does not use a microphone.
 
-The selected WPM controls the average across the script. Live Mode uses estimated syllable counts to distribute time among words and adds time for punctuation. Generated scripts use the source language of each passage. For pasted scripts, you can auto-detect English and French by sentence or choose a language in the script editor. Pronunciation varies, especially for names, numbers, and optional sounds such as the French schwa. [Crystal and House on syllable duration](https://pubmed.ncbi.nlm.nih.gov/2380438/) · [Syllable variation in spontaneous French](https://doi.org/10.1016/j.specom.2005.03.006)
+The selected WPM controls the reading estimate in the editor and Live Mode. Try word-by-word, syllable-weighted, or whole-phrase pacing at the same WPM. Punctuation redistributes time within that pace. An explicit cue such as `[pause 2s]` adds two seconds to the plan. Generated scripts use the source language of each passage. For pasted scripts, choose auto-detection, English, or French. Syllable estimates can vary for names, numbers, and optional sounds such as the French schwa. [Crystal and House on syllable duration](https://pubmed.ncbi.nlm.nih.gov/2380438/) · [Syllable variation in spontaneous French](https://doi.org/10.1016/j.specom.2005.03.006)
+
+Use **Rehearsal plan** to set an overall or per-section time target and compare the estimate with actual rehearsal time. In **Manual rehearsal**, start the clock and advance with Next sentence or the right arrow. The report records elapsed time, pauses, and backtracks. When you reset or change pacing, it keeps recent runs for the same script in the current tab so you can compare them.
+
+**Voice follow (beta)** uses optional on-device speech recognition on compatible browsers. The app checks for the English and French packs it needs, then uses the microphone when you press Play. Use Previous and Next to correct position when recognition loses its place. [On-device speech recognition design](https://github.com/WebAudio/web-speech-api/blob/main/explainers/on-device-speech-recognition.md)
 
 ### Input Formatting Guide
 
@@ -66,6 +73,8 @@ The selected WPM controls the average across the script. Live Mode uses estimate
 -   `script.js`: Form workflow, validation, output, and UI wiring.
 -   `merger.js`: Speech and presentation parsing, merging, and estimates.
 -   `practice.js`: Live Mode, playback timing, and the pace exercise.
+-   `alignment.js`: Pair review, reordering and grouping, delivery choices, and numeric anchors.
+-   `merge-worker.js`: Runs mixed-slide optimization for large presentations off the browser’s UI thread.
 -   `sessions.js` and `translations.js`: Browser session storage and English/French interface copy.
 -   `examples/`: Sample text files for testing.
 

@@ -395,6 +395,191 @@ textarea::placeholder {
     margin-bottom: 1rem;
 }
 
+.autosave-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.8rem;
+    margin-block-end: 1rem;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.alignment-notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-block-end: 1rem;
+    padding: 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--bg-color);
+}
+
+.alignment-notice[hidden] {
+    display: none;
+}
+
+.output-actions button:disabled {
+    opacity: 0.55;
+    cursor: default;
+    box-shadow: none;
+    transform: none;
+}
+
+#block-plan-list,
+#rehearsal-sections,
+#rehearsal-history-list {
+    margin: 0.5rem 0.75rem 0.75rem;
+    padding-inline-start: 1.4rem;
+}
+
+#block-plan-list {
+    max-height: 12rem;
+    overflow: auto;
+}
+
+#plan-speed,
+#rehearsal-budget,
+#rehearsal-sections input,
+.alignment-choice select,
+.practice-options select,
+#pace-sample-language {
+    max-width: 100%;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--bg-color);
+    color: var(--text-main);
+    font: inherit;
+}
+
+#alignment-modal .alignment-dialog {
+    height: auto;
+    max-height: 100%;
+    overflow: hidden;
+}
+
+#alignment-help,
+#alignment-content,
+#alignment-modal .dialog-actions {
+    margin: 0.65rem clamp(0.75rem, 3vw, 1.5rem);
+}
+
+#alignment-content {
+    min-height: 0;
+    overflow-y: auto;
+}
+
+#alignment-modal :is(.modal-header, .dialog-actions, #alignment-help) {
+    flex-shrink: 0;
+}
+
+.alignment-section {
+    margin-block-end: 0.65rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+}
+
+.alignment-section summary {
+    padding: 0.6rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.alignment-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    padding: 0.65rem;
+    border-block-start: 1px solid var(--border-color);
+}
+
+.alignment-row > :is(h3, .alignment-note, .alignment-choice) {
+    grid-column: 1 / -1;
+}
+
+.alignment-row h3 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.alignment-cell {
+    min-width: 0;
+    padding: 0.5rem;
+    border-radius: var(--radius-sm);
+    background: var(--bg-color);
+}
+
+.alignment-cell p {
+    margin: 0.3rem 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.alignment-cell button {
+    display: block;
+    padding-block: 0.2rem;
+    text-align: start;
+}
+
+.alignment-note {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.alignment-choice,
+.practice-options,
+#rehearsal-sections label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.65rem;
+}
+
+.practice-options {
+    margin-block-start: 0.55rem;
+    font-size: 0.85rem;
+}
+
+#voice-status {
+    margin-block-start: 0.35rem;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+}
+
+#rehearsal-sections li {
+    margin-block-end: 0.55rem;
+}
+
+#rehearsal-sections li > span {
+    display: block;
+}
+
+.phrase-focus .practice-word.active {
+    color: inherit;
+    background: none;
+    box-shadow: none;
+    margin: 0;
+}
+
+@media (max-width: 480px) {
+    .alignment-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .modal-overlay,
+    .practice-sentence,
+    .practice-word,
+    .toast-notification {
+        animation: none;
+        transition: none;
+    }
+}
+
 .text-btn {
     background: none;
     border: none;

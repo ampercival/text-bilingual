@@ -1,65 +1,14 @@
 class BilingualMerger {
     constructor() {
-        this.wpm = 150; // words per minute
+        this.wpm = 135; // words per minute
     }
 
-    // Count words in a string
     countWords(text) {
-        const trimmed = text.trim();
-        if (!trimmed) return 0;
-        // Treat "«...»" (with spaces) as a single token for word counting purposes.
-        // Regex: match strict French quote pattern OR standard non-whitespace sequence.
-        // Note: [^»] means any char except closing quote.
-        const tokens = trimmed.match(/«[^»]+»|\S+/g) || [];
-        return tokens.length;
+        return spokenMetrics(text, this.wpm).words;
     }
 
-    // Estimate speaking duration in seconds for a given word count OR text content
     estimateDuration(input) {
-        if (typeof input === 'number') {
-            return (input / this.wpm) * 60;
-        }
-
-        let text = input || '';
-        // Remove script separators and normalize spacing.
-        text = text.replace(/[*]{3,}|[-]{3,}/g, ' ').replace(/\s+/g, ' ');
-
-        // Trim spaces inside English quotation marks.
-        text = text.replace(/"\s+([^"]*?)\s+"/g, '"$1"');
-
-        const sentences = text.split(/(?<=[.!?])\s+/);
-
-        let totalUnits = 0;
-
-        for (const sentText of sentences) {
-            const trimmed = sentText.trim();
-            if (!trimmed) continue;
-
-            const words = trimmed.match(/«[^»]+»|\S+/g) || [];
-
-            // Base units for words
-            totalUnits += words.length;
-
-            // Mid-sentence pauses (1 unit)
-            for (const word of words) {
-                if (',;:'.includes(word.slice(-1))) {
-                    totalUnits += 1;
-                }
-                // Slide header pause (treat # as hard punctuation/double pause)
-                if (word === '#') {
-                    totalUnits += 2;
-                }
-            }
-
-            // End-sentence pause (2 units)
-            // Check the last character of the full sentence text
-            const lastChar = trimmed.slice(-1);
-            if ('.!?'.includes(lastChar)) {
-                totalUnits += 2;
-            }
-        }
-
-        return (totalUnits / this.wpm) * 60;
+        return typeof input === 'number' ? input * 60 / this.wpm : spokenMetrics(input, this.wpm).seconds;
     }
 
     calculateOptimal(englishText, frenchText, startLang) {
@@ -75,8 +24,8 @@ class BilingualMerger {
         const english = this.paragraphMetrics(englishText);
         const french = this.paragraphMetrics(frenchText);
         for (let blockTime = minTime; blockTime <= maxTime; blockTime += 5) {
-            const { enWords, frWords } = this.mergeSpeech(english, french, startLang, blockTime);
-            const gap = Math.abs(enWords - frWords);
+            const { enDur, frDur } = this.mergeSpeech(english, french, startLang, blockTime);
+            const gap = Math.abs(enDur - frDur);
             if (gap < bestGap || (gap === bestGap &&
                 Math.abs(blockTime - midpoint) < Math.abs(bestTime - midpoint))) {
                 bestGap = gap;
@@ -138,30 +87,23 @@ class BilingualMerger {
     }
 
     paragraphMetrics(text) {
-        return this.parseParagraphs(text).map(text => ({
-            text,
-            words: this.countWords(text),
-            seconds: this.estimateDuration(text)
-        }));
+        return this.parseParagraphs(text).map(text => ({ text, ...spokenMetrics(text, this.wpm) }));
     }
 
     mergeSpeech(english, french, startLang, blockTime) {
         const count = Math.max(english.length, french.length);
-        const seconds = [...english, ...french].reduce((total, paragraph) => total + paragraph.seconds, 0);
-        const average = seconds / (english.length + french.length) || 5;
-        const maxStreak = Math.max(2, Math.floor(count / 2));
-        const targetStreak = Math.min(maxStreak, Math.max(1, Math.round(blockTime / average)));
         const totals = { en: { words: 0, seconds: 0 }, fr: { words: 0, seconds: 0 } };
         const choices = [];
         let previous = null;
-        let streak = 0;
+        let streakSeconds = 0;
 
-        const gapWith = (lang, words) => totals.en.words - totals.fr.words + (lang === 'en' ? words : -words);
+        const gapWith = (lang, seconds) => totals.en.seconds - totals.fr.seconds + (lang === 'en' ? seconds : -seconds);
         function score(lang, paragraph) {
             if (!paragraph) return Infinity;
-            const gap = Math.abs(gapWith(lang, paragraph.words));
-            if (streak >= targetStreak) return gap + (previous === lang ? 1e6 : 0);
-            return gap + (previous === lang ? 0 : (targetStreak - streak) * 2);
+            const gap = Math.abs(gapWith(lang, paragraph.seconds));
+            if (!previous) return gap;
+            if (previous === lang) return gap + Math.max(0, streakSeconds + paragraph.seconds - blockTime) * 2;
+            return gap + Math.max(0, blockTime - streakSeconds) * 0.35;
         }
 
         for (let index = 0; index < count; index++) {
@@ -177,13 +119,13 @@ class BilingualMerger {
             const paragraph = pair[lang];
             totals[lang].words += paragraph.words;
             totals[lang].seconds += paragraph.seconds;
-            streak = previous === lang ? streak + 1 : 1;
+            streakSeconds = (previous === lang ? streakSeconds : 0) + paragraph.seconds;
             previous = lang;
             choices.push({ paragraph, lang, alternate: pair[otherLang], otherLang });
         }
 
         const gapAfterSwap = choice =>
-            Math.abs(gapWith(choice.otherLang, choice.alternate.words + choice.paragraph.words));
+            Math.abs(gapWith(choice.otherLang, choice.alternate.seconds + choice.paragraph.seconds));
         let swap = null;
         if (choices.length > 1 && (!totals.en.words || !totals.fr.words)) {
             // Keep the requested opening and choose the least unbalanced way to include both languages.
@@ -205,7 +147,7 @@ class BilingualMerger {
             swap.lang = otherLang;
         }
 
-        const practiceSegments = choices.map(({ paragraph, lang }) => ({ text: paragraph.text, lang }));
+        const practiceSegments = choices.map(({ paragraph, lang }, pair) => ({ text: paragraph.text, lang, pair }));
         return {
             text: practiceSegments.map(segment => segment.text).join('\n\n***\n\n'),
             practiceSegments,
@@ -243,10 +185,12 @@ class BilingualMerger {
 
                 // On the final slide, allow swapping to improve the overall balance.
                 if (i > 0 && i === totalSlides - 1 && otherSlide.words > 0) {
-                    const currentGap = Math.abs((enWordsUsed + (chosenLang === 'en' ? chosenSlide.words : 0)) - (frWordsUsed + (chosenLang === 'fr' ? chosenSlide.words : 0)));
+                    const projectedGap = (lang, slide) => Math.abs(enDur - frDur +
+                        (lang === 'en' ? 1 : -1) * this.estimateDuration(`${slide.title}\n${slide.body}`));
+                    const currentGap = projectedGap(chosenLang, chosenSlide);
                     const altLang = chosenLang === 'en' ? 'fr' : 'en';
                     const altSlide = chosenLang === startLang ? otherSlide : startSlide;
-                    const altGap = Math.abs((enWordsUsed + (altLang === 'en' ? altSlide.words : 0)) - (frWordsUsed + (altLang === 'fr' ? altSlide.words : 0)));
+                    const altGap = projectedGap(altLang, altSlide);
                     if (altGap < currentGap) {
                         chosenLang = altLang;
                         chosenSlide = altSlide;
@@ -254,7 +198,7 @@ class BilingualMerger {
                 }
 
                 const title = chosenSlide.title || `# Slide ${i + 1}`;
-                slidesOut.push({ text: `${title}\n${chosenSlide.body}`.trim(), lang: chosenLang });
+                slidesOut.push({ text: `${title}\n${chosenSlide.body}`.trim(), lang: chosenLang, slide: i });
                 if (chosenLang === 'en') {
                     enWordsUsed += chosenSlide.words;
                     // Only calculate duration ONCE using the full text (Title + Body)
@@ -295,136 +239,96 @@ class BilingualMerger {
             });
         }
 
-        const buildPlan = (cutsArr) => {
-            const slidesOut = [];
-            let enWords = 0;
-            let frWords = 0;
-            let enDur = 0;
-            let frDur = 0;
-            let lastEndLang = options.startLang;
+        const plannedSlides = slidesMeta.map(() => new Map());
+        function evaluateSlide(meta, startLang, cut) {
+            const key = startLang + ':' + cut;
+            const cache = plannedSlides[meta.index];
+            if (cache.has(key)) return cache.get(key);
 
-            for (const meta of slidesMeta) {
-                let startLang;
-                if (options.mixedPattern === 'repeating') {
-                    startLang = options.startLang;
-                } else {
-                    startLang = slidesOut.length === 0 ? options.startLang : lastEndLang;
-                }
-                const otherLang = other(startLang);
-                const rawCut = Array.isArray(cutsArr) ? cutsArr[meta.index] : undefined;
-                const cut = meta.totalParas <= 1
-                    ? 1
-                    : Math.max(1, Math.min(meta.totalParas - 1, rawCut ?? meta.defaultCut));
+            const otherLang = other(startLang);
+            const paragraphs = { en: meta.enParas, fr: meta.frParas };
+            const startSlide = startLang === 'en' ? meta.enSlide : meta.frSlide;
+            const otherSlide = startLang === 'en' ? meta.frSlide : meta.enSlide;
+            const title = startSlide.title || otherSlide.title || meta.fallbackTitle;
+            const titleLang = startSlide.title ? startLang : otherLang;
+            const segments = [{ text: title, lang: titleLang, slide: meta.index }];
+            const words = { en: 0, fr: 0 };
+            const seconds = { en: 0, fr: 0 };
+            seconds[titleLang] = titleLang === 'en' ? meta.enTitleSeconds : meta.frTitleSeconds;
+            let endLang = startLang;
 
-                const paraOrder = [];
-                let slideEn = 0;
-                let slideFr = 0;
-
-                for (let idx = 0; idx < meta.totalParas; idx++) {
-                    const plannedLang = idx < cut ? startLang : otherLang;
-                    const primary = plannedLang === 'en' ? (meta.enParas[idx] || { text: '', words: 0 }) : (meta.frParas[idx] || { text: '', words: 0 });
-                    const fallback = plannedLang === 'en' ? (meta.frParas[idx] || { text: '', words: 0 }) : (meta.enParas[idx] || { text: '', words: 0 });
-                    const chosen = primary.text ? primary : fallback;
-                    if (!chosen.text) continue;
-                    const chosenLang = primary.text ? plannedLang : other(plannedLang);
-                    paraOrder.push({ text: chosen.text, lang: chosenLang });
-                    if (chosenLang === 'en') {
-                        slideEn += chosen.words;
-                        enDur += chosen.seconds;
-                    } else {
-                        slideFr += chosen.words;
-                        frDur += chosen.seconds;
-                    }
-                }
-
-                // Enforce bilingual content per slide by appending the missing language when possible.
-                const langsUsed = new Set(paraOrder.map(p => p.lang));
-                if (paraOrder.length > 0 && langsUsed.size === 1) {
-                    const missingLang = langsUsed.has('en') ? 'fr' : 'en';
-                    const missingPara = missingLang === 'en'
-                        ? (meta.enParas[meta.totalParas - 1] || { text: '', words: 0 })
-                        : (meta.frParas[meta.totalParas - 1] || { text: '', words: 0 });
-                    if (missingPara.text) {
-                        paraOrder.push({ text: missingPara.text, lang: missingLang });
-                        if (missingLang === 'en') {
-                            slideEn += missingPara.words;
-                            enDur += missingPara.seconds;
-                        } else {
-                            slideFr += missingPara.words;
-                            frDur += missingPara.seconds;
-                        }
-                    }
-                }
-
-                const endLang = paraOrder.length ? paraOrder[paraOrder.length - 1].lang : startLang;
-                const startSlide = startLang === 'en' ? meta.enSlide : meta.frSlide;
-                const otherSlide = startLang === 'en' ? meta.frSlide : meta.enSlide;
-                const title = startSlide.title || otherSlide.title || meta.fallbackTitle;
-                const titleLang = startSlide.title ? startLang : otherLang;
-                const segments = [{ text: title, lang: titleLang }, ...paraOrder];
-                slidesOut.push({ segments, text: segments.map(segment => segment.text).join('\n\n') });
-                enWords += slideEn;
-                frWords += slideFr;
-
-                // Add title duration to the starting language of the slide
-                // (Since we prepend the title, it effectively belongs to the slide context)
-                if (startLang === 'en') {
-                    enDur += meta.enTitleSeconds;
-                } else {
-                    frDur += meta.frTitleSeconds;
-                }
-
-                lastEndLang = endLang;
+            function append(lang, pair) {
+                const paragraph = paragraphs[lang][pair];
+                if (!paragraph) return false;
+                segments.push({ text: paragraph.text, lang, slide: meta.index, pair });
+                words[lang] += paragraph.words;
+                seconds[lang] += paragraph.seconds;
+                endLang = lang;
+                return true;
             }
 
-            return { slidesOut, enWords, frWords, enDur, frDur };
-        };
-
-        let cuts = Array(totalSlides).fill(undefined);
-        slidesMeta.forEach(meta => cuts[meta.index] = meta.defaultCut);
-
-        let plan = buildPlan(cuts);
-        let bestDelta = Math.abs(plan.enDur - plan.frDur);
-        const maxIterations = Math.max(1, slidesMeta.length * 4);
-
-        for (let iter = 0; iter < maxIterations; iter++) {
-            let candidate = null;
-            for (const meta of slidesMeta) {
-                if (meta.totalParas <= 1) continue;
-                const currentCut = cuts[meta.index];
-                const optionsCuts = [];
-                if (currentCut - 1 >= 1) optionsCuts.push(currentCut - 1);
-                if (currentCut + 1 <= meta.totalParas - 1) optionsCuts.push(currentCut + 1);
-
-                for (const newCut of optionsCuts) {
-                    if (newCut === currentCut) continue;
-                    const testCuts = [...cuts];
-                    testCuts[meta.index] = newCut;
-                    const testPlan = buildPlan(testCuts);
-                    const testDelta = Math.abs(testPlan.enDur - testPlan.frDur);
-                    if (!candidate || testDelta < candidate.delta) {
-                        candidate = { cuts: testCuts, plan: testPlan, delta: testDelta };
-                    }
-                }
+            for (let pair = 0; pair < meta.totalParas; pair++) {
+                const lang = pair < cut ? startLang : otherLang;
+                if (!append(lang, pair)) append(other(lang), pair);
             }
-
-            if (candidate && candidate.delta + 1e-6 < bestDelta) {
-                cuts = candidate.cuts;
-                plan = candidate.plan;
-                bestDelta = candidate.delta;
-            } else {
-                break;
+            if (segments.length > 1) {
+                const bodyLanguages = new Set(segments.slice(1).map(segment => segment.lang));
+                if (bodyLanguages.size === 1) append(other(endLang), meta.totalParas - 1);
             }
+            const result = { segments, words, seconds, endLang };
+            cache.set(key, result);
+            return result;
         }
 
+        const cuts = slidesMeta.map(meta => Math.min(Math.max(1, meta.totalParas - 1), meta.defaultCut));
+        const repeating = options.mixedPattern === 'repeating';
+        const buildPlan = (overrideIndex = -1, overrideCut = 0, collect = false) => {
+            let start = options.startLang;
+            const plan = { enWords: 0, frWords: 0, enDur: 0, frDur: 0, slidesOut: [] };
+            for (const meta of slidesMeta) {
+                const cut = meta.index === overrideIndex ? overrideCut : cuts[meta.index];
+                const slide = evaluateSlide(meta, start, cut);
+                plan.enDur += slide.seconds.en;
+                plan.frDur += slide.seconds.fr;
+                if (collect) {
+                    plan.enWords += slide.words.en;
+                    plan.frWords += slide.words.fr;
+                    plan.slidesOut.push(slide);
+                }
+                if (!repeating) start = slide.endLang;
+            }
+            return plan;
+        };
+        const gap = plan => Math.abs(plan.enDur - plan.frDur);
+        let bestDelta = gap(buildPlan());
+        const maxIterations = slidesMeta.length * 4;
+        for (let iter = 0; iter < maxIterations && bestDelta > 1e-6; iter++) {
+            let candidate = null;
+            for (const meta of slidesMeta) {
+                const cut = cuts[meta.index];
+                for (const next of [cut - 1, cut + 1]) {
+                    if (next < 1 || next >= meta.totalParas) continue;
+                    const delta = gap(buildPlan(meta.index, next));
+                    if (delta + 1e-6 < (candidate?.delta ?? bestDelta)) {
+                        candidate = { index: meta.index, cut: next, delta };
+                    }
+                }
+            }
+            if (!candidate) break;
+            cuts[candidate.index] = candidate.cut;
+            bestDelta = candidate.delta;
+        }
+
+        const plan = buildPlan(-1, 0, true);
         return {
-            text: plan.slidesOut.map(s => s.text).join('\n\n---\n\n'),
+            text: plan.slidesOut.map(slide => slide.segments.map(segment => segment.text).join('\n\n')).join('\n\n---\n\n'),
             practiceSegments: plan.slidesOut.flatMap(slide => slide.segments),
             enWords: plan.enWords,
             frWords: plan.frWords,
             enDur: plan.enDur,
             frDur: plan.frDur
         };
+
     }
 }
 // Practice Mode Controller
