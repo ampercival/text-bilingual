@@ -192,11 +192,14 @@ class BilingualMerger {
                 totals[otherLang].words += alternate.words;
                 totals[otherLang].seconds += alternate.seconds;
                 last.paragraph = alternate;
+                last.lang = otherLang;
             }
         }
 
+        const practiceSegments = choices.map(({ paragraph, lang }) => ({ text: paragraph.text, lang }));
         return {
-            text: choices.map(choice => choice.paragraph.text).join('\n\n***\n\n'),
+            text: practiceSegments.map(segment => segment.text).join('\n\n***\n\n'),
+            practiceSegments,
             enWords: totals.en.words,
             frWords: totals.fr.words,
             enDur: totals.en.seconds,
@@ -242,7 +245,7 @@ class BilingualMerger {
                 }
 
                 const title = chosenSlide.title || `# Slide ${i + 1}`;
-                slidesOut.push({ text: `${title}\n${chosenSlide.body}`.trim() });
+                slidesOut.push({ text: `${title}\n${chosenSlide.body}`.trim(), lang: chosenLang });
                 if (chosenLang === 'en') {
                     enWordsUsed += chosenSlide.words;
                     // Only calculate duration ONCE using the full text (Title + Body)
@@ -255,6 +258,7 @@ class BilingualMerger {
 
             return {
                 text: slidesOut.map(s => s.text).join('\n\n---\n\n'),
+                practiceSegments: slidesOut,
                 enWords: enWordsUsed,
                 frWords: frWordsUsed,
                 enDur,
@@ -314,7 +318,7 @@ class BilingualMerger {
                     const chosen = primary.text ? primary : fallback;
                     if (!chosen.text) continue;
                     const chosenLang = primary.text ? plannedLang : other(plannedLang);
-                    paraOrder.push({ text: chosen.text, lang: chosenLang, words: chosen.words });
+                    paraOrder.push({ text: chosen.text, lang: chosenLang });
                     if (chosenLang === 'en') {
                         slideEn += chosen.words;
                         enDur += chosen.seconds;
@@ -332,7 +336,7 @@ class BilingualMerger {
                         ? (meta.enParas[meta.totalParas - 1] || { text: '', words: 0 })
                         : (meta.frParas[meta.totalParas - 1] || { text: '', words: 0 });
                     if (missingPara.text) {
-                        paraOrder.push({ text: missingPara.text, lang: missingLang, words: missingPara.words });
+                        paraOrder.push({ text: missingPara.text, lang: missingLang });
                         if (missingLang === 'en') {
                             slideEn += missingPara.words;
                             enDur += missingPara.seconds;
@@ -347,10 +351,9 @@ class BilingualMerger {
                 const startSlide = startLang === 'en' ? meta.enSlide : meta.frSlide;
                 const otherSlide = startLang === 'en' ? meta.frSlide : meta.enSlide;
                 const title = startSlide.title || otherSlide.title || meta.fallbackTitle;
-                const parts = [title];
-                if (paraOrder.length > 0) parts.push(paraOrder.map(p => p.text).join('\n\n'));
-
-                slidesOut.push({ text: parts.join('\n\n').trim(), endLang });
+                const titleLang = startSlide.title ? startLang : otherLang;
+                const segments = [{ text: title, lang: titleLang }, ...paraOrder];
+                slidesOut.push({ segments, text: segments.map(segment => segment.text).join('\n\n') });
                 enWords += slideEn;
                 frWords += slideFr;
 
@@ -407,6 +410,7 @@ class BilingualMerger {
 
         return {
             text: plan.slidesOut.map(s => s.text).join('\n\n---\n\n'),
+            practiceSegments: plan.slidesOut.flatMap(slide => slide.segments),
             enWords: plan.enWords,
             frWords: plan.frWords,
             enDur: plan.enDur,

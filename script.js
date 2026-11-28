@@ -319,6 +319,8 @@ document.addEventListener('DOMContentLoaded', () => {
             'session-name-label': 'sessionName', 'cancel-save-btn': 'sessionCancel', 'confirm-save-btn': 'sessionSave',
             'open-custom-script': 'customOpen', 'custom-script-title': 'customTitle', 'custom-script-label': 'customLabel',
             'custom-script-help': 'customHelp', 'start-custom-script': 'customStart',
+            'custom-language-label': 'customLanguage', 'custom-language-auto': 'customLanguageAuto',
+            'custom-language-en': 'english', 'custom-language-fr': 'french',
             'edit-custom-script': 'customEdit',
             'choose-pace-btn': 'paceTitle', 'pace-title': 'paceTitle', 'pace-help': 'paceHelp',
             'pace-careful-context': 'paceCarefulContext', 'pace-general-context': 'paceGeneralContext',
@@ -431,7 +433,10 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
     byId('practice-btn').addEventListener('click', () => {
-        if (generated) practice.openScript(generated.result.text, { generated: true });
+        if (generated) {
+            const { text, practiceSegments } = generated.result;
+            practice.openScript(text, { generated: true, segments: practiceSegments });
+        }
     });
     byId('open-custom-script').addEventListener('click', () => {
         customError.textContent = '';
@@ -452,7 +457,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         customDialog.close();
-        practice.openScript(text);
+        practice.openScript(text, { lang: byId('custom-script-language').value });
     });
 
     for (const button of expandButtons) {

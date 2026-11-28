@@ -1187,6 +1187,23 @@ body:has(dialog[open]) {
     height: clamp(9rem, 38vh, 21rem);
 }
 
+.script-language {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.75rem;
+}
+
+#custom-script-language {
+    max-width: 100%;
+    padding: 0.4rem 0.65rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--bg-color);
+    color: var(--text-main);
+    font: inherit;
+}
+
 #pace-sample {
     background: var(--bg-color);
     padding: 1rem;

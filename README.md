@@ -42,7 +42,7 @@ For public speaking, try 120 WPM for technical material or listeners new to the 
 
 Use **Find my pace** in Live Mode to select a starting speed or time yourself reading a short excerpt from your script. The browser measures elapsed time between the two button presses and recommends a speed in words per minute. It does not use a microphone.
 
-Playback spaces each word by a bounded estimate based on its written length and adds pauses at punctuation. This is an approximation of delivery. Syllable rate varies between languages, and written length can guide timing only roughly. The full-script average follows the selected WPM. [BIGVU’s teleprompter and reading-speed tool](https://bigvu.tv/tools/online-teleprompter) · [Coupé et al., Science Advances](https://pmc.ncbi.nlm.nih.gov/articles/PMC6984970/)
+The selected WPM controls the average across the script. Live Mode uses estimated syllable counts to distribute time among words and adds time for punctuation. Generated scripts use the source language of each passage. For pasted scripts, you can auto-detect English and French by sentence or choose a language in the script editor. Pronunciation varies, especially for names, numbers, and optional sounds such as the French schwa. [Crystal and House on syllable duration](https://pubmed.ncbi.nlm.nih.gov/2380438/) · [Syllable variation in spontaneous French](https://doi.org/10.1016/j.specom.2005.03.006)
 
 ### Input Formatting Guide
 

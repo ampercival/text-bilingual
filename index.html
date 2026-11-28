@@ -231,6 +231,14 @@
                 <textarea id="custom-script-text" aria-describedby="custom-script-help custom-script-error" autofocus></textarea>
                 <p id="custom-script-help" class="input-guide"></p>
                 <p id="custom-script-error" class="validation-message" aria-live="polite"></p>
+                <div class="script-language">
+                    <label id="custom-language-label" for="custom-script-language">Script language for pacing</label>
+                    <select id="custom-script-language">
+                        <option id="custom-language-auto" value="auto">Auto-detect</option>
+                        <option id="custom-language-en" value="en">English</option>
+                        <option id="custom-language-fr" value="fr">French</option>
+                    </select>
+                </div>
                 <div class="dialog-actions">
                     <button type="submit" id="start-custom-script" class="primary-btn">Open Live Mode</button>
                 </div>

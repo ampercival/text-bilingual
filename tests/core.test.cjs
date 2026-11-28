@@ -10,7 +10,7 @@ for (const file of ['merger.js', 'practice.js']) {
     vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
 }
 const merger = vm.runInContext('new BilingualMerger()', context);
-const { playbackTimeline, readingWeight, readingWords } = context;
+const { playbackTimeline, readingWeight, readingWords, syllableEstimate } = context;
 const readExample = (language, mode) =>
     fs.readFileSync(path.join(root, 'examples', `${language}-${mode}.txt`), 'utf8');
 
@@ -21,6 +21,8 @@ test('speech balancing replaces the last paragraph and updates its duration', ()
     assert.equal(result.frWords, 2);
     assert.equal(result.enDur, merger.estimateDuration('First.'));
     assert.equal(result.frDur, merger.estimateDuration('Le dernier.'));
+    assert.equal(JSON.stringify(result.practiceSegments),
+        JSON.stringify([{ text: 'First.', lang: 'en' }, { text: 'Le dernier.', lang: 'fr' }]));
 });
 
 test('speech fixtures keep one paragraph per pair and honor both starting languages', () => {
@@ -52,6 +54,11 @@ test('all presentation variants retain the fixture slides and requested opening 
             assert.equal(slides[0].title, opening.title);
             assert.ok(slides[0].body.startsWith(opening.paragraphs[0]));
             assert.ok(result.enWords > 0 && result.frWords > 0);
+            const { sentences } = playbackTimeline(result.text, { generated: true, segments: result.practiceSegments });
+            const exported = playbackTimeline(result.text, { generated: true }).sentences;
+            assert.deepEqual(sentences.map(sentence => sentence.text), exported.map(sentence => sentence.text));
+            assert.equal(sentences[0].lang, startLang);
+            assert.ok(sentences.some(sentence => sentence.lang !== startLang));
         }
     }
 });
@@ -64,9 +71,9 @@ test('title-only slides survive both presentation layouts', () => {
     }
 });
 
-test('Live Mode budgets more time for long words and punctuation at the same average pace', () => {
+test('Live Mode budgets time for syllables and punctuation at the same average pace', () => {
     const timeline = playbackTimeline('I said: “Extraordinary results.”\n# Slide two\nTry again.');
-    assert.ok(readingWeight('extraordinary') > readingWeight('I'));
+    assert.ok(readingWeight('banana') > readingWeight('strength'));
     assert.ok(readingWeight('yes,') > readingWeight('yes'));
     assert.equal(timeline.sentences[1].text, '# Slide two');
     assert.ok(Math.abs(timeline.totalUnits * timeline.unitsToWords - 8) < 1e-10);
@@ -76,10 +83,33 @@ test('Live Mode budgets more time for long words and punctuation at the same ave
     assert.equal(quoted[1].text, 'Puis, on commence.');
 });
 
+test('English and French use separate syllable estimates with a timing fallback', () => {
+    assert.equal(syllableEstimate('strength', 'en'), 1);
+    assert.equal(syllableEstimate('banana', 'en'), 3);
+    assert.equal(syllableEstimate('walked', 'en'), 1);
+    assert.equal(syllableEstimate('wanted', 'en'), 2);
+    assert.equal(syllableEstimate('banane', 'fr'), 2);
+    assert.equal(syllableEstimate('l’école', 'fr'), 2);
+    assert.equal(syllableEstimate('aujourd’hui', 'fr'), 3);
+    assert.equal(syllableEstimate('arrivées', 'fr'), 3);
+    assert.equal(syllableEstimate('pensent', 'fr'), 1);
+    assert.equal(syllableEstimate('moment', 'fr'), 2);
+    assert.ok(readingWeight('2026') > 0);
+    assert.ok(readingWeight('你好') > 0);
+});
+
+test('pasted scripts can use automatic or explicit timing languages', () => {
+    const script = 'We can start now. Nous pouvons commencer.\nRésumé.';
+    const detected = playbackTimeline(script).sentences;
+    assert.deepEqual(Array.from(detected, sentence => sentence.lang), ['en', 'fr', 'fr']);
+    const explicit = playbackTimeline(script, { lang: 'en' }).sentences;
+    assert.ok(explicit.every(sentence => sentence.lang === 'en'));
+});
+
 test('literal script punctuation is preserved and generated separators are skipped', () => {
     const script = 'Step A | Step B.\r\n***\r\n<b>Literal</b>';
     const direct = playbackTimeline(script).sentences;
-    const generated = playbackTimeline(script, true).sentences;
+    const generated = playbackTimeline(script, { generated: true }).sentences;
     assert.equal(direct[0].text, 'Step A | Step B.');
     assert.equal(direct[1].text, '***');
     assert.equal(direct[2].text, '<b>Literal</b>');

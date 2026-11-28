@@ -1,11 +1,59 @@
-function tokenizeWords(text) {
-    return text.match(/«[^»]+»|\S+/g) || [];
+const englishSyllableExceptions = new Map([
+    ['audio', 3], ['being', 2], ['business', 2], ['create', 2], ['created', 3],
+    ['doing', 2], ['every', 2], ['fire', 1], ['going', 2], ['hour', 1],
+    ['people', 2], ['quiet', 2], ['queue', 1], ['science', 2], ['video', 3]
+]);
+const frenchSyllableExceptions = new Map([
+    ['aient', 1], ['aiment', 1], ['changent', 1], ['évidemment', 4],
+    ['parlent', 1], ['pensent', 1], ['prennent', 1], ['restent', 1],
+    ['réunion', 3], ['soient', 1], ['travaillent', 2]
+]);
+const englishClues = new Set('the and with this that these those from they their your have would could should will which what when where there our we are is was you'.split(' '));
+const frenchClues = new Set('les des une dans pour avec aux est sont nous vous ils elles pas très cette ces notre votre leur leurs qui que quoi dont donc plus bonjour merci'.split(' '));
+
+function syllableEstimate(word, lang) {
+    // Estimate spoken vowel groups after accounting for common silent endings.
+    let count = 0;
+    for (const part of word.normalize('NFC').toLowerCase().split(/['’\-]/)) {
+        if (lang === 'fr') {
+            const known = frenchSyllableExceptions.get(part);
+            const vowels = /[aeiouyàâéèêëîïôùûüÿœæ]+/g;
+            const spoken = part.replace(/aient$/, 'ai').replace(/(?:es?)$/, '');
+            const groups = spoken.match(vowels) ?? part.match(vowels) ?? [];
+            count += known ?? groups.length;
+        } else {
+            const known = englishSyllableExceptions.get(part);
+            let spoken = part.replace(/qu/g, 'q');
+            if (!/[td]ed$/.test(spoken)) spoken = spoken.replace(/ed$/, 'd');
+            if (!/(?:[scgxz]|ch|sh)es$/.test(spoken)) spoken = spoken.replace(/es$/, 's');
+            if (!/[^aeiouy]le$/.test(spoken)) spoken = spoken.replace(/e$/, '');
+            const groups = spoken.replace(/^y/, '').match(/[aeiouy]+/g);
+            count += known ?? (groups?.length || (/[aeiouy]/.test(part) ? 1 : 0));
+        }
+    }
+    return count;
 }
 
-function readingWeight(word) {
-    const length = (word.match(/[\p{L}\p{N}]/gu) ?? []).length;
-    const emphasis = length ? Math.min(1.7, 0.72 + length * 0.065) : 0.25;
-    return emphasis + (/[,;:—][”»"']?$/.test(word) ? 0.4 : 0);
+function readingWeight(token, lang = 'en') {
+    const words = readingWords(token);
+    const weight = words.reduce((total, word) => {
+        const syllables = /^[\p{Script=Latin}\p{M}'’-]+$/u.test(word) ? syllableEstimate(word, lang) : 0;
+        return total + (syllables
+            ? 0.55 + 0.45 * Math.min(6, syllables)
+            : Math.min(1.7, 0.72 + Array.from(word).length * 0.065));
+    }, 0);
+    return (weight || 0.25) + (/[,;:—][”»"']?$/.test(token) ? 0.4 : 0);
+}
+
+function guessScriptLanguage(text) {
+    let score = 0;
+    for (const token of readingWords(text)) {
+        const word = token.normalize('NFC').toLowerCase();
+        if (frenchClues.has(word) || /^(?:[cdjlmnst]|qu)['’]|[àâçéèêëîïôœùûüÿ]/.test(word)) score += 2;
+        if (englishClues.has(word)) score -= 2;
+    }
+    if (score) return score > 0 ? 'fr' : 'en';
+    return null;
 }
 
 function practiceSentences(text, generated) {
@@ -21,20 +69,26 @@ function readingWords(text) {
     return text.match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*(?:[’'\-][\p{L}\p{N}][\p{L}\p{N}\p{M}]*)*/gu) ?? [];
 }
 
-function playbackTimeline(text, generated = false) {
+function playbackTimeline(text, { generated = false, segments, lang = 'auto' } = {}) {
     let totalUnits = 0;
     let wordCount = 0;
-    const sentences = practiceSentences(text, generated).map(sentence => {
+    const defaultLang = lang === 'auto' ? (segments ? 'en' : guessScriptLanguage(text) ?? 'en') : lang;
+    const lines = (segments ?? [{ text }]).flatMap(segment =>
+        practiceSentences(segment.text, generated).map(sentence => ({
+            sentence,
+            lang: segment.lang ?? (lang === 'auto' ? guessScriptLanguage(sentence) ?? defaultLang : defaultLang)
+        })));
+    const sentences = lines.map(({ sentence, lang }) => {
         const words = sentence.match(/\S+/g) ?? [];
         wordCount += readingWords(sentence).length;
         const startUnits = totalUnits;
         const offsets = words.map((word, index) => {
             const offset = totalUnits;
-            totalUnits += readingWeight(word);
+            totalUnits += readingWeight(word, lang);
             if (index === words.length - 1 && /[.!?](?:[ \t\u00a0\u202f]*[»”]|["'])?$/.test(sentence)) totalUnits += 0.65;
             return offset;
         });
-        return { text: sentence, words, offsets, startUnits, endUnits: totalUnits };
+        return { text: sentence, lang, words, offsets, startUnits, endUnits: totalUnits };
     });
     // Preserve the selected average WPM over the script, including punctuation pauses.
     const unitsToWords = totalUnits ? (wordCount || sentences.length) / totalUnits : 1;
@@ -109,10 +163,10 @@ class PracticeController {
         this.render();
     }
 
-    openScript(text, { generated = false } = {}) {
-        this.timeline = playbackTimeline(text, generated);
+    openScript(text, options = {}) {
+        this.timeline = playbackTimeline(text, options);
         if (!this.timeline.sentences.length) return;
-        this.editScript.hidden = generated;
+        this.editScript.hidden = Boolean(options.generated);
         this.pauseOnSlide.disabled = !this.timeline.sentences.some(sentence => sentence.text.startsWith('#'));
         this.reset();
         this.dialog.showModal();
